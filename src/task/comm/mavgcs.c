@@ -43,6 +43,8 @@ MCN_DECLARE(sensor_gps);
 MCN_DECLARE(mission_data);
 MCN_DECLARE(pilot_cmd);
 MCN_DECLARE(gcs_cmd);
+MCN_DECLARE(ins_output);
+MCN_DECLARE(fms_output);
 
 static void handle_mavlink_command(mavlink_command_long_t* command, mavlink_message_t* msg)
 {
@@ -272,9 +274,13 @@ static fmt_err_t handle_mavlink_message(mavlink_message_t* msg, mavlink_system_t
         if (this_system.sysid == mavlink_msg_command_int_get_target_system(msg)) {
             mavlink_command_int_t command;
             Mission_Data_Bus mission_data = { 0 };
+            INS_Out_Bus ins_out;
+            FMS_Out_Bus fms_out;
             mavlink_msg_command_int_decode(msg, &command);
 
-            if (mcn_copy_from_hub(MCN_HUB(mission_data), &mission_data) == FMT_EOK) {
+            if (mcn_copy_from_hub(MCN_HUB(mission_data), &mission_data) == FMT_EOK
+                && mcn_copy_from_hub(MCN_HUB(ins_output), &ins_out) == FMT_EOK
+                && mcn_copy_from_hub(MCN_HUB(fms_output), &fms_out) == FMT_EOK) {
                 /* check if there is no ongoing mission */
                 if (mission_data.valid_items == 0) {
                     if (command.command == MAV_CMD_DO_REPOSITION) {
@@ -286,9 +292,10 @@ static fmt_err_t handle_mavlink_message(mavlink_message_t* msg, mavlink_system_t
                         mission_data.current[0] = command.current;
                         mission_data.autocontinue[0] = command.autocontinue;
                         mission_data.mission_type[0] = 0;
+                        mission_data.param4[0] = -1; /* do not set yaw */
                         mission_data.x[0] = command.x;
                         mission_data.y[0] = command.y;
-                        mission_data.z[0] = command.z;
+                        mission_data.z[0] = command.z - (ins_out.alt - ins_out.h_R) - fms_out.home[2];  /* change alt to relative height */
 
                         if (mcn_publish(MCN_HUB(mission_data), &mission_data) == FMT_EOK) {
                             /* now we set mode to mission to execute the reposition command */
