@@ -46,11 +46,35 @@ MCN_DECLARE(gcs_cmd);
 MCN_DECLARE(ins_output);
 MCN_DECLARE(fms_output);
 
+static void mavlink_send_autopilot_version(mavlink_system_t mav_sys, mavlink_message_t* msg, uint8_t chan)
+{
+    mavlink_autopilot_version_t autopilot_version = { 0 };
+
+    autopilot_version.capabilities = MAV_PROTOCOL_CAPABILITY_MISSION_FLOAT;
+    autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_MISSION_INT;
+    autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_PARAM_FLOAT;
+    autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_COMMAND_INT;
+    autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_FTP;
+    autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_SET_ATTITUDE_TARGET;
+    autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_SET_POSITION_TARGET_LOCAL_NED;
+    autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_SET_ACTUATOR_TARGET;
+    autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_MAVLINK2;
+    // autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_MISSION_FENCE;
+    // autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_MISSION_RALLY;
+
+    autopilot_version.flight_sw_version = ((uint8_t)FMT_MAJOR_VERSION << 8 * 3) | ((uint8_t)FMT_MINOR_VERSION << 8 * 2) | ((uint8_t)FMT_PATCH_VERSION << 8 * 1);
+    autopilot_version.middleware_sw_version = FIRMWARE_VERSION_TYPE_DEV;
+
+    mavlink_msg_autopilot_version_encode(mav_sys.sysid, mav_sys.compid, msg, &autopilot_version);
+    mavproxy_send_msg(chan, msg, true);
+}
+
 static void handle_mavlink_command(mavlink_command_long_t* command, mavlink_message_t* msg)
 {
+    mavlink_system_t mav_sys = mavproxy_get_system();
+
     switch (command->command) {
     case MAV_CMD_REQUEST_PROTOCOL_VERSION: {
-        mavlink_system_t mav_sys = mavproxy_get_system();
         mavlink_protocol_version_t protocol_version = { 0 };
 
         mavlink_command_acknowledge(MAVPROXY_GCS_CHAN, command->command, MAV_RESULT_ACCEPTED);
@@ -67,29 +91,8 @@ static void handle_mavlink_command(mavlink_command_long_t* command, mavlink_mess
         mavproxy_send_msg(MAVPROXY_GCS_CHAN, msg, true);
     } break;
     case MAV_CMD_REQUEST_AUTOPILOT_CAPABILITIES: {
-        mavlink_system_t mav_sys = mavproxy_get_system();
-        mavlink_autopilot_version_t autopilot_version = { 0 };
-
         mavlink_command_acknowledge(MAVPROXY_GCS_CHAN, command->command, MAV_RESULT_ACCEPTED);
-
-        autopilot_version.capabilities = MAV_PROTOCOL_CAPABILITY_MISSION_FLOAT;
-        autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_MISSION_INT;
-        autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_PARAM_FLOAT;
-        autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_COMMAND_INT;
-        autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_FTP;
-        autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_SET_ATTITUDE_TARGET;
-        autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_SET_POSITION_TARGET_LOCAL_NED;
-        autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_SET_ACTUATOR_TARGET;
-        autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_MAVLINK2;
-        // autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_MISSION_FENCE;
-        // autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_MISSION_RALLY;
-
-        /* cheat QGC that we are using the right px4 version */
-        autopilot_version.flight_sw_version = ((uint8_t)1 << 8 * 3) | ((uint8_t)10 << 8 * 2) | ((uint8_t)0 << 8 * 1);
-        autopilot_version.middleware_sw_version = autopilot_version.flight_sw_version;
-
-        mavlink_msg_autopilot_version_encode(mav_sys.sysid, mav_sys.compid, msg, &autopilot_version);
-        mavproxy_send_msg(MAVPROXY_GCS_CHAN, msg, true);
+        mavlink_send_autopilot_version(mav_sys, msg, MAVPROXY_GCS_CHAN);
     } break;
 
     case MAV_CMD_PREFLIGHT_CALIBRATION: {
@@ -149,8 +152,16 @@ static void handle_mavlink_command(mavlink_command_long_t* command, mavlink_mess
         mavlink_command_acknowledge(MAVPROXY_GCS_CHAN, command->command, MAV_RESULT_ACCEPTED);
     } break;
 
+    case MAV_CMD_REQUEST_MESSAGE:
+        /* handle single shot message */
+        if (command->param1 == MAVLINK_MSG_ID_AUTOPILOT_VERSION) {
+            mavlink_command_acknowledge(MAVPROXY_GCS_CHAN, command->command, MAV_RESULT_ACCEPTED);
+            mavlink_send_autopilot_version(mav_sys, msg, MAVPROXY_GCS_CHAN);
+        }
+        break;
+
     default:
-        LOG_W("unhandled mavlink command:%d", command->command);
+        // LOG_W("unhandled mavlink command:%d", command->command);
         break;
     }
 }
@@ -295,7 +306,7 @@ static fmt_err_t handle_mavlink_message(mavlink_message_t* msg, mavlink_system_t
                         mission_data.param4[0] = -1; /* do not set yaw */
                         mission_data.x[0] = command.x;
                         mission_data.y[0] = command.y;
-                        mission_data.z[0] = command.z - (ins_out.alt - ins_out.h_R) - fms_out.home[2];  /* change alt to relative height */
+                        mission_data.z[0] = command.z - (ins_out.alt - ins_out.h_R) - fms_out.home[2]; /* change alt to relative height */
 
                         if (mcn_publish(MCN_HUB(mission_data), &mission_data) == FMT_EOK) {
                             /* now we set mode to mission to execute the reposition command */

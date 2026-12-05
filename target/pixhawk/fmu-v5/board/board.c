@@ -322,11 +322,6 @@ void bsp_initialize(void)
     finsh_system_init();
     /* Mount finsh to console after finsh system init */
     FMT_CHECK(console_enable_input());
-
-#ifdef FMT_USING_CM_BACKTRACE
-    /* cortex-m backtrace */
-    cm_backtrace_init("fmt_fmu-v5", TARGET_NAME, FMT_VERSION);
-#endif
 }
 
 void bsp_post_initialize(void)

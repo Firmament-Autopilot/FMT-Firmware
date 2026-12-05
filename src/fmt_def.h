@@ -24,7 +24,9 @@ extern "C" {
 #endif
 
 /* Firmament version information */
-#define FMT_VERSION                "v1.2.0"
+#define FMT_MAJOR_VERSION          1
+#define FMT_MINOR_VERSION          2
+#define FMT_PATCH_VERSION          0
 
 /* Thread Prority */
 #define VEHICLE_THREAD_PRIORITY    3

@@ -119,7 +119,7 @@ void bsp_show_information(void)
     console_println(" / _// / __/  ' \\/ _ `/  ' \\/ -_) _ \\/ __/");
     console_println("/_/ /_/_/ /_/_/_/\\_,_/_/_/_/\\__/_//_/\\__/ ");
 
-    sprintf(buffer, "FMT FW %s", FMT_VERSION);
+    sprintf(buffer, "FMT FW %d.%d.%d", FMT_MAJOR_VERSION, FMT_MINOR_VERSION, FMT_PATCH_VERSION);
     banner_item("Firmware", buffer, '.', BANNER_ITEM_LEN);
     sprintf(buffer, "RT-Thread v%ld.%ld.%ld", RT_VERSION, RT_SUBVERSION, RT_REVISION);
     banner_item("Kernel", buffer, '.', BANNER_ITEM_LEN);

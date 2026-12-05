@@ -45,8 +45,22 @@ env = Environment(tools=['mingw'],
                   CXX=rtconfig.CXX, CXXFLAGS=rtconfig.CXXFLAGS,
                   LINK=rtconfig.LINK, LINKFLAGS=rtconfig.LFLAGS)
 
-# set VEHICLE_TYPE macro for low-level usage
-env.Append(CPPDEFINES = [('VEHICLE_TYPE', GetOption('vehicle'))])
+# set vehicle macros for low-level usage
+vehicle_name = GetOption('vehicle')
+vehicle_values = {
+    'Unknown': 0,
+    'Multicopter': 1,
+    'Fixwing': 2,
+    'VTOL': 3,
+    'Car': 4,
+    'Boat': 5,
+}
+if vehicle_name not in vehicle_values:
+    raise ValueError('Unsupported --vehicle value: {} (expected one of {})'.format(
+        vehicle_name, ', '.join(vehicle_values)))
+
+env.Append(CPPDEFINES=[('VEHICLE_TYPE', vehicle_name)])
+env.Append(CPPDEFINES=[('VEHICLE', vehicle_values[vehicle_name])])
 env.Append(CPPDEFINES = [('AIRFRAME', GetOption('airframe'))])
 
 sim_mode = GetOption('sim')
@@ -59,6 +73,10 @@ elif sim_mode == 'HIL':
 elif sim_mode == 'VR':
     print("Build in VR mode")
     env.Append(CPPDEFINES = 'FMT_USING_VR')
+elif sim_mode == 'Plant':
+    print("Build in Plant mode")
+    env.Append(CPPDEFINES = 'FMT_USING_SIH')
+    env.Append(CPPDEFINES = 'FMT_PLANT_SIM')
 
 # Add sys execute PATH to env PATH
 env.PrependENVPath('PATH', os.getenv('PATH'))

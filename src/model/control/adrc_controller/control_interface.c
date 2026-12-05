@@ -31,7 +31,6 @@ MCN_DEFINE(control_output, sizeof(Control_Out_Bus));
 
 /* define parameters */
 static param_t __param_list[] = {
-    PARAM_UINT8_RO(AIRFRAME, AIRFRAME),
     PARAM_FLOAT(VEL_XY_P, 1.4),
     PARAM_FLOAT(VEL_XY_I, 0.2),
     PARAM_FLOAT(VEL_XY_D, 0.05),

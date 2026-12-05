@@ -20,6 +20,16 @@
 
 /* define parameters */
 static param_t __param_list[] = {
+    /* Vehicle ID 
+        0: Unknown
+        1: Multicopter
+        2: Fixwing
+        3: VTOL
+        4: Car
+        5: Boat */
+    PARAM_UINT8_RO(VEHICLE, VEHICLE),
+    /* Airframe ID */
+    PARAM_UINT8_RO(AIRFRAME, AIRFRAME),
     /* Mavlink system ID */
     PARAM_UINT8(MAV_SYS_ID, 1),
     /* Mavlink component ID */
