@@ -62,8 +62,11 @@ static void mavlink_send_autopilot_version(mavlink_system_t mav_sys, mavlink_mes
     // autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_MISSION_FENCE;
     // autopilot_version.capabilities |= MAV_PROTOCOL_CAPABILITY_MISSION_RALLY;
 
-    autopilot_version.flight_sw_version = ((uint8_t)FMT_MAJOR_VERSION << 8 * 3) | ((uint8_t)FMT_MINOR_VERSION << 8 * 2) | ((uint8_t)FMT_PATCH_VERSION << 8 * 1);
-    autopilot_version.middleware_sw_version = FIRMWARE_VERSION_TYPE_DEV;
+    // autopilot_version.flight_sw_version = ((uint8_t)FMT_MAJOR_VERSION << 8 * 3) | ((uint8_t)FMT_MINOR_VERSION << 8 * 2) | ((uint8_t)FMT_PATCH_VERSION << 8 * 1);
+    // autopilot_version.middleware_sw_version = FIRMWARE_VERSION_TYPE_DEV;
+    /* cheat GCS that we are using the right px4 version */
+    autopilot_version.flight_sw_version = ((uint8_t)1 << 8 * 3) | ((uint8_t)10 << 8 * 2) | ((uint8_t)0 << 8 * 1);
+    autopilot_version.middleware_sw_version = autopilot_version.flight_sw_version;
 
     mavlink_msg_autopilot_version_encode(mav_sys.sysid, mav_sys.compid, msg, &autopilot_version);
     mavproxy_send_msg(chan, msg, true);
