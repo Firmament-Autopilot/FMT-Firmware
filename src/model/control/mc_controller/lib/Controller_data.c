@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'Controller'.
  *
- * Model version                  : 1.1047
+ * Model version                  : 1.1058
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Fri Nov 13 13:47:38 2026
+ * C/C++ source code generated on : Tue Dec  8 15:40:12 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -26,9 +26,9 @@ const ConstB_Controller_T Controller_ConstB = {
   -78.448F,                            /* '<S117>/Gain4' */
 
   { 0.0F, 0.0F, 1.0F },                /* '<S96>/Vector Concatenate3' */
-  0.00250000018F,                      /* '<S97>/Square' */
-  0.14709F,                            /* '<S97>/Multiply' */
-  -58.836F,                            /* '<S97>/Gain4' */
+  1.00000011E-6F,                      /* '<S97>/Square' */
+  0.00196120027F,                      /* '<S97>/Multiply' */
+  -1961.2F,                            /* '<S97>/Gain4' */
   0.0F,                                /* '<S99>/Constant' */
 
 #if AIRFRAME == 1

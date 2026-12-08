@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'FMS'.
  *
- * Model version                  : 1.2405
+ * Model version                  : 1.2407
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Tue Oct 27 13:45:33 2026
+ * C/C++ source code generated on : Tue Dec  8 15:39:58 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -139,23 +139,23 @@ struct_VObA8ypT3yo2zSwMqlxWZC FMS_PARAM = {
   0.1F,
   1.2F,
   1.5F,
-  5.0F,
+  15.0F,
+  1.5F,
   2.5F,
-  2.5F,
-  1.57079637F,
-  0.52359879F,
+  1.57079601F,
+  0.523599F,
   2.0F,
   5.0F,
   5.0F,
   1.2F,
   1.0F,
   0.5F,
-  0.3F,
+  0.7F,
   0.6F,
   120U,
   1U,
   1300U,
-  0.5F
+  0.8F
 } ;                                    /* Variable: FMS_PARAM
                                         * Referenced by:
                                         *   '<Root>/ACCEPT_R'
@@ -2116,6 +2116,7 @@ static void FMS_Mode(void)
       if (((FMS_U.INS_Out.flag & 4U) != 0U) && ((FMS_U.INS_Out.flag & 16U) != 0U)
           && ((FMS_U.INS_Out.flag & 32U) != 0U) && ((FMS_U.INS_Out.flag & 64U)
            != 0U) && ((FMS_U.INS_Out.flag & 128U) != 0U)) {
+        FMS_exit_internal_Mode();
         FMS_DW.is_Mode = FMS_IN_Mission_c;
         FMS_B.target_mode = PilotMode_Mission;
       } else {
@@ -13121,7 +13122,7 @@ void FMS_step(void)
            *  Constant: '<S122>/const1'
            *  DiscreteIntegrator: '<S119>/Integrator'
            */
-          rtb_Rem_g = FMS_DW.Integrator_DSTATE[0] * 0.05F;
+          rtb_Rem_g = FMS_DW.Integrator_DSTATE[0] * 0.002F;
 
           /* Sum: '<S122>/Add' incorporates:
            *  DiscreteIntegrator: '<S119>/Integrator1'
@@ -13261,7 +13262,7 @@ void FMS_step(void)
            *  Constant: '<S122>/const1'
            *  DiscreteIntegrator: '<S119>/Integrator'
            */
-          rtb_Rem_g = FMS_DW.Integrator_DSTATE[1] * 0.05F;
+          rtb_Rem_g = FMS_DW.Integrator_DSTATE[1] * 0.002F;
 
           /* Sum: '<S122>/Add' incorporates:
            *  DiscreteIntegrator: '<S119>/Integrator1'

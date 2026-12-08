@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'FMS'.
  *
- * Model version                  : 1.2405
+ * Model version                  : 1.2407
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Tue Oct 27 13:45:33 2026
+ * C/C++ source code generated on : Tue Dec  8 15:39:58 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -24,7 +24,7 @@ const ConstB_FMS_T FMS_ConstB = {
   0.0,                                 /* '<S332>/deg2rad2' */
   0.0,                                 /* '<S335>/SinCos' */
   1.0,                                 /* '<S335>/SinCos' */
-  0.00250000018F,                      /* '<S122>/Square' */
+  4.00000044E-6F,                      /* '<S122>/Square' */
 
   { 0.0F, 0.0F, 1.0F },                /* '<S115>/Vector Concatenate3' */
   0.0016F,                             /* '<S69>/Square' */

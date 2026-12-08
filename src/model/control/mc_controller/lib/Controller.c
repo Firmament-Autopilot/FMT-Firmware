@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'Controller'.
  *
- * Model version                  : 1.1047
+ * Model version                  : 1.1058
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Fri Nov 13 13:47:38 2026
+ * C/C++ source code generated on : Tue Dec  8 15:40:12 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -50,7 +50,7 @@ struct_YUVwBtBTzwKJDzRziwWpiH CONTROL_PARAM = {
   0.1F,
   7.0F,
   7.0F,
-  0.52359879F,
+  0.523599F,
   0.15F,
   0.15F,
   0.3F,
@@ -67,8 +67,8 @@ struct_YUVwBtBTzwKJDzRziwWpiH CONTROL_PARAM = {
   0.2F,
   -0.2F,
   0.2F,
-  1.57079637F,
-  3.14159274F,
+  1.57079601F,
+  3.14159298F,
   0.5F
 } ;                                    /* Variable: CONTROL_PARAM
                                         * Referenced by:
@@ -548,8 +548,8 @@ void Controller_step(void)
      *  Constant: '<S97>/const1'
      *  DiscreteIntegrator: '<S94>/Integrator'
      */
-    rtb_Switch_mh_idx_0 = Controller_DW.Integrator_DSTATE_o[0] * 0.05F;
-    rtb_Switch_mh_idx_1 = Controller_DW.Integrator_DSTATE_o[1] * 0.05F;
+    rtb_Switch_mh_idx_0 = Controller_DW.Integrator_DSTATE_o[0] * 0.001F;
+    rtb_Switch_mh_idx_1 = Controller_DW.Integrator_DSTATE_o[1] * 0.001F;
 
     /* Sum: '<S97>/Add' incorporates:
      *  DiscreteIntegrator: '<S94>/Integrator1'
@@ -967,7 +967,7 @@ void Controller_step(void)
     Controller_DW.Integrator_DSTATE_o[0] += ((rtb_Switch_mh_idx_0 /
       Controller_ConstB.d_e - rtb_DiscreteTimeIntegrator_i_id) *
       Controller_ConstB.Gain4_d * ((rtb_Add3 - rtb_att_error_B_rad_idx_1) * 0.5F)
-      - rtb_DiscreteTimeIntegrator_i__0 * 58.836F) * 0.002F;
+      - rtb_DiscreteTimeIntegrator_i__0 * 1961.2F) * 0.002F;
 
     /* Update for DiscreteIntegrator: '<S99>/Discrete-Time Integrator' incorporates:
      *  Constant: '<S99>/ki'
@@ -1076,7 +1076,7 @@ void Controller_step(void)
     Controller_DW.Integrator_DSTATE_o[1] += ((rtb_Gain_idx_0 /
       Controller_ConstB.d_e - rtb_Switch_mh_idx_0) * Controller_ConstB.Gain4_d *
       ((rtb_Add3 - rtb_att_error_B_rad_idx_1) * 0.5F) -
-      rtb_DiscreteTimeIntegrator1_a * 58.836F) * 0.002F;
+      rtb_DiscreteTimeIntegrator1_a * 1961.2F) * 0.002F;
 
     /* Update for DiscreteIntegrator: '<S99>/Discrete-Time Integrator' incorporates:
      *  Constant: '<S99>/ki'
