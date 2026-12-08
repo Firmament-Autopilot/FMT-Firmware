@@ -110,11 +110,13 @@ class firmware(object):
     crcpad = bytearray(b'\xff\xff\xff\xff')
 
     def __init__(self, path):
-        self.desc['board_id'] = 50
-        self.desc['image_maxsize'] = 2097152
+        self.desc['board_id'] = 56
+        self.desc['image_maxsize'] = 1920 * 1024
         f = open(path, "rb")
         self.image = bytearray(f.read())
         f.close()
+        if not self.image:
+            raise RuntimeError("Firmware image is empty")
         self.desc['image_size'] = len(self.image)
         # pad image to 4-byte length
         while ((len(self.image) % 4) != 0):
@@ -281,14 +283,14 @@ class uploader(object):
             if (len(data) != count):
                 raise RuntimeError("Ack Window %i not %i " % (len(data), count))
             for i in range(0, len(data), 2):
-                if chr(data[i]) != self.INSYNC:
+                if data[i] != ord(self.INSYNC):
                     raise RuntimeError("unexpected %s instead of INSYNC" % data[i])
-                if chr(data[i + 1]) == self.INVALID:
+                if data[i + 1] == ord(self.INVALID):
                     raise RuntimeError("bootloader reports INVALID OPERATION")
-                if chr(data[i + 1]) == self.FAILED:
+                if data[i + 1] == ord(self.FAILED):
                     raise RuntimeError("bootloader reports OPERATION FAILED")
-                if chr(data[i + 1]) != self.OK:
-                    raise RuntimeError("unexpected response 0x%x instead of OK" % ord(data[i + 1]))
+                if data[i + 1] != ord(self.OK):
+                    raise RuntimeError("unexpected response 0x%x instead of OK" % data[i + 1])
 
     # attempt to get back into sync with the bootloader
     def __sync(self):
@@ -563,10 +565,7 @@ class uploader(object):
     def upload(self, fw, force=False, boot_delay=None):
         # Make sure we are doing the right thing
         start = time.time()
-        # Allow board_type 56 to match board_id 50 (fmu-v6c variant)
-        board_compatible = (self.board_type == fw.property('board_id')) or \
-                          (self.board_type == 56 and fw.property('board_id') == 50)
-        if not board_compatible:
+        if self.board_type != fw.property('board_id'):
             msg = "Firmware not suitable for this board (board_type=%u board_id=%u)" % (
                 self.board_type, fw.property('board_id'))
             print("WARNING: %s" % msg)
@@ -576,7 +575,7 @@ class uploader(object):
                 raise IOError(msg)
 
         # Prevent uploads where the image would overflow the flash
-        if self.fw_maxsize < fw.property('image_size'):
+        if len(fw.image) > min(self.fw_maxsize, fw.property('image_maxsize')):
             raise RuntimeError("Firmware image is too large for this board")
 
         # OTP added in v4:
