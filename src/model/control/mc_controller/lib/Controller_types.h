@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'Controller'.
  *
- * Model version                  : 1.1058
+ * Model version                  : 1.1063
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Tue Dec  8 15:40:12 2026
+ * C/C++ source code generated on : Tue Dec  8 16:49:01 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -244,8 +244,8 @@ typedef struct {
 
 #endif
 
-#ifndef DEFINED_TYPEDEF_FOR_struct_YUVwBtBTzwKJDzRziwWpiH_
-#define DEFINED_TYPEDEF_FOR_struct_YUVwBtBTzwKJDzRziwWpiH_
+#ifndef DEFINED_TYPEDEF_FOR_struct_mK8afoW6SHgzPED4tVRebF_
+#define DEFINED_TYPEDEF_FOR_struct_mK8afoW6SHgzPED4tVRebF_
 
 typedef struct {
   real32_T MC_VEL_XY_P;
@@ -284,7 +284,9 @@ typedef struct {
   real32_T MC_RATE_XY_LIM;
   real32_T MC_RATE_Z_LIM;
   real32_T MC_HOVER_THRO;
-} struct_YUVwBtBTzwKJDzRziwWpiH;
+  real32_T MC_OUT_MAX;
+  real32_T MC_OUT_MIN;
+} struct_mK8afoW6SHgzPED4tVRebF;
 
 #endif
 

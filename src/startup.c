@@ -38,6 +38,13 @@
 #define MATCH(a, b) (strcmp(a, b) == 0)
 
 static rt_thread_t tid0;
+static char* sim_mode_str[] = {
+    "None",
+    "SIH",
+    "HIL",
+    "VR",
+    "Plant"
+};
 
 RT_WEAK bool get_device_uid(uint32_t uid[3])
 {
@@ -138,6 +145,7 @@ void bsp_show_information(void)
 #endif
     banner_item("Vehicle", STR(VEHICLE_TYPE), '.', BANNER_ITEM_LEN);
     banner_item("Airframe", STR(AIRFRAME), '.', BANNER_ITEM_LEN);
+    banner_item("SIM Mode", sim_mode_str[SIM_MODE], '.', BANNER_ITEM_LEN);
 #if !defined(FMT_PLANT_SIM)
     banner_item("INS Model", ins_model_info.info, '.', BANNER_ITEM_LEN);
     banner_item("FMS Model", fms_model_info.info, '.', BANNER_ITEM_LEN);

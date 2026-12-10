@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'Controller'.
  *
- * Model version                  : 1.1058
+ * Model version                  : 1.1063
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Tue Dec  8 15:40:12 2026
+ * C/C++ source code generated on : Tue Dec  8 16:49:01 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -16,6 +16,7 @@
 #ifndef RTW_HEADER_Controller_private_h_
 #define RTW_HEADER_Controller_private_h_
 #include "rtwtypes.h"
+#include "Controller_types.h"
 #include "Controller.h"
 #ifndef UCHAR_MAX
 #include <limits.h>

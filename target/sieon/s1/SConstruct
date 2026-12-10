@@ -63,13 +63,22 @@ env.Append(CPPDEFINES=[('VEHICLE_TYPE', vehicle_name)])
 env.Append(CPPDEFINES=[('VEHICLE', vehicle_values[vehicle_name])])
 env.Append(CPPDEFINES = [('AIRFRAME', GetOption('airframe'))])
 
+sim_mode_values = {
+    'None': 0,
+    'SIH': 1,
+    'HIL': 2,
+    'VR': 3,
+    'Plant': 4,
+}
 sim_mode = GetOption('sim')
+env.Append(CPPDEFINES=[('SIM_MODE', sim_mode_values[sim_mode])])
 if sim_mode == 'SIH':
     print("Build in SIH mode")
     env.Append(CPPDEFINES = 'FMT_USING_SIH')
 elif sim_mode == 'HIL':
     print("Build in HIL mode")
     env.Append(CPPDEFINES = 'FMT_USING_HIL')
+    env.Append(CPPDEFINES=[('SIM_MODE', 2)])
 elif sim_mode == 'VR':
     print("Build in VR mode")
     env.Append(CPPDEFINES = 'FMT_USING_VR')

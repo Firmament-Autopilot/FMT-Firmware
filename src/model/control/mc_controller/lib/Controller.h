@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'Controller'.
  *
- * Model version                  : 1.1058
+ * Model version                  : 1.1063
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Tue Dec  8 15:40:12 2026
+ * C/C++ source code generated on : Tue Dec  8 16:49:01 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -155,7 +155,6 @@ typedef struct {
 
 typedef struct {
   const real32_T pq_column[8];         /* '<S50>/pq_column' */
-  const real32_T Subtract1;            /* '<S53>/Subtract1' */
   const real32_T r_column[4];          /* '<S51>/r_column' */
 } ConstB_Quadcopter_x_Controlle_T;
 
@@ -287,9 +286,14 @@ extern real32_T w_est_C_mPs;           /* '<S113>/Signal Copy1' */
  * these parameters and exports their symbols.
  *
  */
-extern struct_YUVwBtBTzwKJDzRziwWpiH CONTROL_PARAM;/* Variable: CONTROL_PARAM
+extern struct_mK8afoW6SHgzPED4tVRebF CONTROL_PARAM;/* Variable: CONTROL_PARAM
                                                     * Referenced by:
                                                     *   '<S108>/hover_throttle'
+                                                    *   '<S50>/Constant'
+                                                    *   '<S50>/Constant1'
+                                                    *   '<S51>/Constant'
+                                                    *   '<S51>/Constant1'
+                                                    *   '<S51>/Saturation'
                                                     *   '<S87>/Saturation'
                                                     *   '<S61>/Saturation'
                                                     *   '<S61>/Saturation1'

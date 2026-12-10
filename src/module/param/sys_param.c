@@ -30,6 +30,8 @@ static param_t __param_list[] = {
     PARAM_UINT8_RO(VEHICLE, VEHICLE),
     /* Airframe ID */
     PARAM_UINT8_RO(AIRFRAME, AIRFRAME),
+    /* Simulation Mode */
+    PARAM_UINT8_RO(SIM_MODE, SIM_MODE),
     /* Mavlink system ID */
     PARAM_UINT8(MAV_SYS_ID, 1),
     /* Mavlink component ID */

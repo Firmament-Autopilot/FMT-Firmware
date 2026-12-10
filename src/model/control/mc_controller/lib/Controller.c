@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'Controller'.
  *
- * Model version                  : 1.1058
+ * Model version                  : 1.1063
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Tue Dec  8 15:40:12 2026
+ * C/C++ source code generated on : Tue Dec  8 16:49:01 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -33,7 +33,7 @@ real32_T w_cmd_C_mPs;                  /* '<S116>/Integrator1' */
 real32_T w_est_C_mPs;                  /* '<S113>/Signal Copy1' */
 
 /* Exported block parameters */
-struct_YUVwBtBTzwKJDzRziwWpiH CONTROL_PARAM = {
+struct_mK8afoW6SHgzPED4tVRebF CONTROL_PARAM = {
   1.4F,
   0.2F,
   0.05F,
@@ -50,7 +50,7 @@ struct_YUVwBtBTzwKJDzRziwWpiH CONTROL_PARAM = {
   0.1F,
   7.0F,
   7.0F,
-  0.523599F,
+  0.52359879F,
   0.15F,
   0.15F,
   0.3F,
@@ -67,12 +67,19 @@ struct_YUVwBtBTzwKJDzRziwWpiH CONTROL_PARAM = {
   0.2F,
   -0.2F,
   0.2F,
-  1.57079601F,
-  3.14159298F,
-  0.5F
+  1.57079637F,
+  3.14159274F,
+  0.5F,
+  0.9F,
+  0.1F
 } ;                                    /* Variable: CONTROL_PARAM
                                         * Referenced by:
                                         *   '<S108>/hover_throttle'
+                                        *   '<S50>/Constant'
+                                        *   '<S50>/Constant1'
+                                        *   '<S51>/Constant'
+                                        *   '<S51>/Constant1'
+                                        *   '<S51>/Saturation'
                                         *   '<S87>/Saturation'
                                         *   '<S61>/Saturation'
                                         *   '<S61>/Saturation1'
@@ -4353,32 +4360,34 @@ void Controller_step(void)
      *  RelationalOperator: '<S53>/Relational Operator'
      *  RelationalOperator: '<S53>/Relational Operator1'
      */
-    if ((rtb_Saturation1_m_idx_0_e > 0.9F) || (rtb_Saturation1_m_idx_1_e < 0.1F))
-    {
+    if ((rtb_Saturation1_m_idx_0_e > CONTROL_PARAM.MC_OUT_MAX) ||
+        (rtb_Saturation1_m_idx_1_e < CONTROL_PARAM.MC_OUT_MIN)) {
       /* Switch: '<S53>/Switch1' incorporates:
        *  Gain: '<S53>/Gain'
        *  RelationalOperator: '<S53>/Relational Operator2'
        *  RelationalOperator: '<S53>/Relational Operator3'
        *  Sum: '<S53>/Add'
        *  Sum: '<S53>/Subtract'
+       *  Sum: '<S53>/Subtract1'
        *  Sum: '<S53>/Subtract2'
        *  Sum: '<S53>/Subtract3'
        *  Switch: '<S53>/Switch2'
        */
       if (rtb_Saturation1_m_idx_0_e - rtb_Saturation1_m_idx_1_e >
-          Controller_ConstB.Quadcopter_x.Subtract1) {
-        rtb_Divide1_n = ((0.9F - rtb_Saturation1_m_idx_0_e) + (0.1F -
-          rtb_Saturation1_m_idx_1_e)) * 0.5F;
-      } else if (rtb_Saturation1_m_idx_0_e > 0.9F) {
+          CONTROL_PARAM.MC_OUT_MAX - CONTROL_PARAM.MC_OUT_MIN) {
+        rtb_Divide1_n = ((CONTROL_PARAM.MC_OUT_MAX - rtb_Saturation1_m_idx_0_e)
+                         + (CONTROL_PARAM.MC_OUT_MIN - rtb_Saturation1_m_idx_1_e))
+          * 0.5F;
+      } else if (rtb_Saturation1_m_idx_0_e > CONTROL_PARAM.MC_OUT_MAX) {
         /* Switch: '<S53>/Switch2' incorporates:
          *  Sum: '<S53>/Subtract4'
          */
-        rtb_Divide1_n = 0.9F - rtb_Saturation1_m_idx_0_e;
+        rtb_Divide1_n = CONTROL_PARAM.MC_OUT_MAX - rtb_Saturation1_m_idx_0_e;
       } else {
         /* Switch: '<S53>/Switch2' incorporates:
          *  Sum: '<S53>/Subtract5'
          */
-        rtb_Divide1_n = 0.1F - rtb_Saturation1_m_idx_1_e;
+        rtb_Divide1_n = CONTROL_PARAM.MC_OUT_MIN - rtb_Saturation1_m_idx_1_e;
       }
 
       /* End of Switch: '<S53>/Switch1' */
@@ -4431,9 +4440,10 @@ void Controller_step(void)
      *  Sum: '<S53>/Subtract8'
      *  Sum: '<S53>/Subtract9'
      */
-    rtb_Saturation1_m_idx_1_e = fminf((0.9F - u0_tmp_e) /
+    rtb_Saturation1_m_idx_1_e = fminf((CONTROL_PARAM.MC_OUT_MAX - u0_tmp_e) /
       ((rtb_Saturation1_m_idx_0_e + rtb_Divide1_n) - u0_tmp_e), 1.0F / (u0_tmp_e
-      - (rtb_Saturation1_m_idx_1_e + rtb_Divide1_n)) * (u0_tmp_e - 0.1F));
+      - (rtb_Saturation1_m_idx_1_e + rtb_Divide1_n)) * (u0_tmp_e -
+      CONTROL_PARAM.MC_OUT_MIN));
 
     /* Saturate: '<S53>/Saturation1' */
     if (rtb_Saturation1_m_idx_1_e > 1.0F) {
@@ -4547,7 +4557,8 @@ void Controller_step(void)
      *  Constant: '<S51>/Constant'
      *  Constant: '<S51>/Constant1'
      */
-    Controller_R_Remix_k(0.9F, 0.1F, Controller_ConstB.Quadcopter_x.r_column,
+    Controller_R_Remix_k(CONTROL_PARAM.MC_OUT_MAX, CONTROL_PARAM.MC_OUT_MIN,
+                         Controller_ConstB.Quadcopter_x.r_column,
                          rtb_Multiply2_ju, rtb_floating_yaw_e);
 
     /* MultiPortSwitch: '<S52>/Multiport Switch' incorporates:
@@ -4574,6 +4585,15 @@ void Controller_step(void)
       /* Sum: '<S51>/Sum4' */
       rtb_Saturation1_m_idx_0_e = rtb_floating_yaw_e[0] + rtb_Multiply2_ju[0];
 
+      /* Saturate: '<S51>/Saturation' */
+      if (rtb_Saturation1_m_idx_0_e > CONTROL_PARAM.MC_OUT_MAX) {
+        rtb_Saturation1_m_idx_0_e = CONTROL_PARAM.MC_OUT_MAX;
+      } else {
+        if (rtb_Saturation1_m_idx_0_e < CONTROL_PARAM.MC_OUT_MIN) {
+          rtb_Saturation1_m_idx_0_e = CONTROL_PARAM.MC_OUT_MIN;
+        }
+      }
+
       /* Saturate: '<S52>/Saturation5' */
       if (rtb_Saturation1_m_idx_0_e > 1.0F) {
         rtb_Saturation1_m_idx_0_e = 1.0F;
@@ -4594,6 +4614,15 @@ void Controller_step(void)
 
       /* Sum: '<S51>/Sum4' */
       rtb_Saturation1_m_idx_0_e = rtb_floating_yaw_e[1] + rtb_Multiply2_ju[1];
+
+      /* Saturate: '<S51>/Saturation' */
+      if (rtb_Saturation1_m_idx_0_e > CONTROL_PARAM.MC_OUT_MAX) {
+        rtb_Saturation1_m_idx_0_e = CONTROL_PARAM.MC_OUT_MAX;
+      } else {
+        if (rtb_Saturation1_m_idx_0_e < CONTROL_PARAM.MC_OUT_MIN) {
+          rtb_Saturation1_m_idx_0_e = CONTROL_PARAM.MC_OUT_MIN;
+        }
+      }
 
       /* Saturate: '<S52>/Saturation5' */
       if (rtb_Saturation1_m_idx_0_e > 1.0F) {
@@ -4616,6 +4645,15 @@ void Controller_step(void)
       /* Sum: '<S51>/Sum4' */
       rtb_Saturation1_m_idx_0_e = rtb_floating_yaw_e[2] + rtb_Multiply2_ju[2];
 
+      /* Saturate: '<S51>/Saturation' */
+      if (rtb_Saturation1_m_idx_0_e > CONTROL_PARAM.MC_OUT_MAX) {
+        rtb_Saturation1_m_idx_0_e = CONTROL_PARAM.MC_OUT_MAX;
+      } else {
+        if (rtb_Saturation1_m_idx_0_e < CONTROL_PARAM.MC_OUT_MIN) {
+          rtb_Saturation1_m_idx_0_e = CONTROL_PARAM.MC_OUT_MIN;
+        }
+      }
+
       /* Saturate: '<S52>/Saturation5' */
       if (rtb_Saturation1_m_idx_0_e > 1.0F) {
         rtb_Saturation1_m_idx_0_e = 1.0F;
@@ -4637,6 +4675,15 @@ void Controller_step(void)
       /* Sum: '<S51>/Sum4' */
       rtb_Saturation1_m_idx_0_e = rtb_Saturation1_m_idx_2_e +
         rtb_floating_yaw_e[3];
+
+      /* Saturate: '<S51>/Saturation' */
+      if (rtb_Saturation1_m_idx_0_e > CONTROL_PARAM.MC_OUT_MAX) {
+        rtb_Saturation1_m_idx_0_e = CONTROL_PARAM.MC_OUT_MAX;
+      } else {
+        if (rtb_Saturation1_m_idx_0_e < CONTROL_PARAM.MC_OUT_MIN) {
+          rtb_Saturation1_m_idx_0_e = CONTROL_PARAM.MC_OUT_MIN;
+        }
+      }
 
       /* Saturate: '<S52>/Saturation5' */
       if (rtb_Saturation1_m_idx_0_e > 1.0F) {
