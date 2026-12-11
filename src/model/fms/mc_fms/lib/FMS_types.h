@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'FMS'.
  *
- * Model version                  : 1.2407
+ * Model version                  : 1.2417
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Tue Dec  8 15:39:58 2026
+ * C/C++ source code generated on : Fri Dec 11 18:51:34 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -506,8 +506,8 @@ typedef enum {
 
 #endif
 
-#ifndef DEFINED_TYPEDEF_FOR_struct_VObA8ypT3yo2zSwMqlxWZC_
-#define DEFINED_TYPEDEF_FOR_struct_VObA8ypT3yo2zSwMqlxWZC_
+#ifndef DEFINED_TYPEDEF_FOR_struct_XFsQeNDkTcNLkgoPux11IB_
+#define DEFINED_TYPEDEF_FOR_struct_XFsQeNDkTcNLkgoPux11IB_
 
 typedef struct {
   real32_T MC_THROTTLE_DZ;
@@ -532,8 +532,7 @@ typedef struct {
   uint16_T MC_LOST_RETURN_TIME;
   uint8_T MC_LOST_RETURN_EN;
   uint16_T MC_LAND_LOCK_THRO;
-  real32_T MC_STICK_SENS;
-} struct_VObA8ypT3yo2zSwMqlxWZC;
+} struct_XFsQeNDkTcNLkgoPux11IB;
 
 #endif
 

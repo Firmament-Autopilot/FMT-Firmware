@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'Controller'.
  *
- * Model version                  : 1.1063
+ * Model version                  : 1.1076
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Tue Dec  8 16:49:01 2026
+ * C/C++ source code generated on : Fri Dec 11 18:51:47 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -78,7 +78,6 @@ typedef struct {
 
 typedef struct {
   const real32_T pq_column[24];        /* '<S15>/pq_column' */
-  const real32_T Subtract1;            /* '<S18>/Subtract1' */
   const real32_T r_column[12];         /* '<S16>/r_column' */
 } ConstB_Coxial_Hexacopter_x_Co_T;
 
@@ -89,7 +88,6 @@ typedef struct {
 
 typedef struct {
   const real32_T pq_column[16];        /* '<S20>/pq_column' */
-  const real32_T Subtract1;            /* '<S23>/Subtract1' */
   const real32_T r_column[8];          /* '<S21>/r_column' */
 } ConstB_Coxial_Quadcopter_x_Co_T;
 
@@ -100,7 +98,6 @@ typedef struct {
 
 typedef struct {
   const real32_T pq_column[12];        /* '<S25>/pq_column' */
-  const real32_T Subtract1;            /* '<S28>/Subtract1' */
   const real32_T r_column[6];          /* '<S26>/r_column' */
 } ConstB_Hexacopter__Controller_T;
 
@@ -111,7 +108,6 @@ typedef struct {
 
 typedef struct {
   const real32_T pq_column[12];        /* '<S30>/pq_column' */
-  const real32_T Subtract1;            /* '<S33>/Subtract1' */
   const real32_T r_column[6];          /* '<S31>/r_column' */
 } ConstB_Hexacopter_x_Controlle_T;
 
@@ -122,7 +118,6 @@ typedef struct {
 
 typedef struct {
   const real32_T pq_column[16];        /* '<S35>/pq_column' */
-  const real32_T Subtract1;            /* '<S38>/Subtract1' */
   const real32_T r_column[8];          /* '<S36>/r_column' */
 } ConstB_Octocopter__Controller_T;
 
@@ -133,7 +128,6 @@ typedef struct {
 
 typedef struct {
   const real32_T pq_column[16];        /* '<S40>/pq_column' */
-  const real32_T Subtract1;            /* '<S43>/Subtract1' */
   const real32_T r_column[8];          /* '<S41>/r_column' */
 } ConstB_Octocopter_x_Controlle_T;
 
@@ -144,7 +138,6 @@ typedef struct {
 
 typedef struct {
   const real32_T pq_column[8];         /* '<S45>/pq_column' */
-  const real32_T Subtract1;            /* '<S48>/Subtract1' */
   const real32_T r_column[4];          /* '<S46>/r_column' */
 } ConstB_Quadcopter__Controller_T;
 
@@ -168,9 +161,7 @@ typedef struct {
   const real32_T d;                    /* '<S117>/Multiply' */
   const real32_T Gain4;                /* '<S117>/Gain4' */
   const real32_T VectorConcatenate3[3];/* '<S96>/Vector Concatenate3' */
-  const real32_T Square_d;             /* '<S97>/Square' */
-  const real32_T d_e;                  /* '<S97>/Multiply' */
-  const real32_T Gain4_d;              /* '<S97>/Gain4' */
+  const real32_T Square_k;             /* '<S97>/Square' */
   const real32_T Constant_g;           /* '<S99>/Constant' */
 
 #if AIRFRAME == 1
@@ -286,9 +277,37 @@ extern real32_T w_est_C_mPs;           /* '<S113>/Signal Copy1' */
  * these parameters and exports their symbols.
  *
  */
-extern struct_mK8afoW6SHgzPED4tVRebF CONTROL_PARAM;/* Variable: CONTROL_PARAM
+extern struct_fRz5qqE5A8xo00a6ucTTsC CONTROL_PARAM;/* Variable: CONTROL_PARAM
                                                     * Referenced by:
                                                     *   '<S108>/hover_throttle'
+                                                    *   '<S15>/Constant'
+                                                    *   '<S15>/Constant1'
+                                                    *   '<S16>/Constant'
+                                                    *   '<S16>/Constant1'
+                                                    *   '<S20>/Constant'
+                                                    *   '<S20>/Constant1'
+                                                    *   '<S21>/Constant'
+                                                    *   '<S21>/Constant1'
+                                                    *   '<S25>/Constant'
+                                                    *   '<S25>/Constant1'
+                                                    *   '<S26>/Constant'
+                                                    *   '<S26>/Constant1'
+                                                    *   '<S30>/Constant'
+                                                    *   '<S30>/Constant1'
+                                                    *   '<S31>/Constant'
+                                                    *   '<S31>/Constant1'
+                                                    *   '<S35>/Constant'
+                                                    *   '<S35>/Constant1'
+                                                    *   '<S36>/Constant'
+                                                    *   '<S36>/Constant1'
+                                                    *   '<S40>/Constant'
+                                                    *   '<S40>/Constant1'
+                                                    *   '<S41>/Constant'
+                                                    *   '<S41>/Constant1'
+                                                    *   '<S45>/Constant'
+                                                    *   '<S45>/Constant1'
+                                                    *   '<S46>/Constant'
+                                                    *   '<S46>/Constant1'
                                                     *   '<S50>/Constant'
                                                     *   '<S50>/Constant1'
                                                     *   '<S51>/Constant'
@@ -297,6 +316,7 @@ extern struct_mK8afoW6SHgzPED4tVRebF CONTROL_PARAM;/* Variable: CONTROL_PARAM
                                                     *   '<S87>/Saturation'
                                                     *   '<S61>/Saturation'
                                                     *   '<S61>/Saturation1'
+                                                    *   '<S94>/Constant'
                                                     *   '<S98>/kd'
                                                     *   '<S98>/Saturation'
                                                     *   '<S99>/ki'
@@ -465,7 +485,7 @@ extern RT_MODEL_Controller_T *const Controller_M;
  * '<S94>'  : 'Controller/Controller/Horizontal_Control/Velocity_Controller/Error/TD'
  * '<S95>'  : 'Controller/Controller/Horizontal_Control/Velocity_Controller/Error/Bus_Select/Psi To DCM'
  * '<S96>'  : 'Controller/Controller/Horizontal_Control/Velocity_Controller/Error/Bus_Select/Psi To DCM/Rotation Matrix Z'
- * '<S97>'  : 'Controller/Controller/Horizontal_Control/Velocity_Controller/Error/TD/fhan '
+ * '<S97>'  : 'Controller/Controller/Horizontal_Control/Velocity_Controller/Error/TD/fhan'
  * '<S98>'  : 'Controller/Controller/Horizontal_Control/Velocity_Controller/PID_Controller/D_Control'
  * '<S99>'  : 'Controller/Controller/Horizontal_Control/Velocity_Controller/PID_Controller/I_Control'
  * '<S100>' : 'Controller/Controller/Horizontal_Control/Velocity_Controller/PID_Controller/P_Control'

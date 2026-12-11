@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'FMS'.
  *
- * Model version                  : 1.2407
+ * Model version                  : 1.2417
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Tue Dec  8 15:39:58 2026
+ * C/C++ source code generated on : Fri Dec 11 18:51:34 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -18,13 +18,33 @@
 
 /* Invariant block signals (default storage) */
 const ConstB_FMS_T FMS_ConstB = {
+  0.8,                                 /* '<S69>/Saturation' */
+  25.132740783691407,                  /* '<S69>/Multiply7' */
+  0.040212384238055954,                /* '<S69>/Multiply' */
+  -25.132740783691407,                 /* '<S69>/Gain4' */
+  0.8,                                 /* '<S70>/Saturation' */
+  25.132740783691407,                  /* '<S70>/Multiply7' */
+  0.040212384238055954,                /* '<S70>/Multiply' */
+  -25.132740783691407,                 /* '<S70>/Gain4' */
+  0.8,                                 /* '<S136>/Saturation' */
+  25.132740783691407,                  /* '<S136>/Multiply7' */
+  0.040212384238055954,                /* '<S136>/Multiply' */
+  -25.132740783691407,                 /* '<S136>/Gain4' */
+  0.8,                                 /* '<S137>/Saturation' */
+  25.132740783691407,                  /* '<S137>/Multiply7' */
+  0.040212384238055954,                /* '<S137>/Multiply' */
+  -25.132740783691407,                 /* '<S137>/Gain4' */
   1.9966471893352524,                  /* '<S333>/Sum' */
   0.0066943799901413165,               /* '<S333>/Multiply3' */
   0.99330562000985867,                 /* '<S333>/Sum4' */
   0.0,                                 /* '<S332>/deg2rad2' */
   0.0,                                 /* '<S335>/SinCos' */
   1.0,                                 /* '<S335>/SinCos' */
-  4.00000044E-6F,                      /* '<S122>/Square' */
+  0.8F,                                /* '<S122>/Saturation' */
+  784.48F,                             /* '<S122>/Multiply7' */
+  0.0004F,                             /* '<S122>/Square' */
+  0.313792F,                           /* '<S122>/Multiply' */
+  -784.48F,                            /* '<S122>/Gain4' */
 
   { 0.0F, 0.0F, 1.0F },                /* '<S115>/Vector Concatenate3' */
   0.0016F,                             /* '<S69>/Square' */

@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'Controller'.
  *
- * Model version                  : 1.1063
+ * Model version                  : 1.1076
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Tue Dec  8 16:49:01 2026
+ * C/C++ source code generated on : Fri Dec 11 18:51:47 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -33,7 +33,7 @@ real32_T w_cmd_C_mPs;                  /* '<S116>/Integrator1' */
 real32_T w_est_C_mPs;                  /* '<S113>/Signal Copy1' */
 
 /* Exported block parameters */
-struct_mK8afoW6SHgzPED4tVRebF CONTROL_PARAM = {
+struct_fRz5qqE5A8xo00a6ucTTsC CONTROL_PARAM = {
   1.4F,
   0.2F,
   0.05F,
@@ -50,7 +50,7 @@ struct_mK8afoW6SHgzPED4tVRebF CONTROL_PARAM = {
   0.1F,
   7.0F,
   7.0F,
-  0.52359879F,
+  0.523599F,
   0.15F,
   0.15F,
   0.3F,
@@ -67,14 +67,43 @@ struct_mK8afoW6SHgzPED4tVRebF CONTROL_PARAM = {
   0.2F,
   -0.2F,
   0.2F,
-  1.57079637F,
-  3.14159274F,
-  0.5F,
+  1.57079601F,
+  3.14159298F,
   0.9F,
-  0.1F
+  0.1F,
+  0.5F,
+  1.0F
 } ;                                    /* Variable: CONTROL_PARAM
                                         * Referenced by:
                                         *   '<S108>/hover_throttle'
+                                        *   '<S15>/Constant'
+                                        *   '<S15>/Constant1'
+                                        *   '<S16>/Constant'
+                                        *   '<S16>/Constant1'
+                                        *   '<S20>/Constant'
+                                        *   '<S20>/Constant1'
+                                        *   '<S21>/Constant'
+                                        *   '<S21>/Constant1'
+                                        *   '<S25>/Constant'
+                                        *   '<S25>/Constant1'
+                                        *   '<S26>/Constant'
+                                        *   '<S26>/Constant1'
+                                        *   '<S30>/Constant'
+                                        *   '<S30>/Constant1'
+                                        *   '<S31>/Constant'
+                                        *   '<S31>/Constant1'
+                                        *   '<S35>/Constant'
+                                        *   '<S35>/Constant1'
+                                        *   '<S36>/Constant'
+                                        *   '<S36>/Constant1'
+                                        *   '<S40>/Constant'
+                                        *   '<S40>/Constant1'
+                                        *   '<S41>/Constant'
+                                        *   '<S41>/Constant1'
+                                        *   '<S45>/Constant'
+                                        *   '<S45>/Constant1'
+                                        *   '<S46>/Constant'
+                                        *   '<S46>/Constant1'
                                         *   '<S50>/Constant'
                                         *   '<S50>/Constant1'
                                         *   '<S51>/Constant'
@@ -83,6 +112,7 @@ struct_mK8afoW6SHgzPED4tVRebF CONTROL_PARAM = {
                                         *   '<S87>/Saturation'
                                         *   '<S61>/Saturation'
                                         *   '<S61>/Saturation1'
+                                        *   '<S94>/Constant'
                                         *   '<S98>/kd'
                                         *   '<S98>/Saturation'
                                         *   '<S99>/ki'
@@ -407,32 +437,34 @@ void Controller_step(void)
   real32_T rtb_Switch;
   uint16_T rtb_VariantMergeForOutportactua[16];
   real32_T rtb_Add3;
-  real32_T rtb_DiscreteTimeIntegrator1_a;
+  real32_T rtb_DiscreteTimeIntegrator_k;
+  real32_T rtb_Subtract3;
   real32_T rtb_DiscreteTimeIntegrator1[3];
   real32_T rtb_VectorConcatenate[9];
+  real32_T rtb_Gain_kv;
+  real32_T rtb_Gain_ja;
   int32_T i;
   real32_T rtb_Switch_mh_idx_0;
   real32_T rtb_Switch_mh_idx_1;
   real32_T rtb_att_error_B_rad_idx_0;
   real32_T rtb_att_error_B_rad_idx_1;
-  real32_T rtb_Sign1_f_idx_0;
+  real32_T rtb_Divide_c_idx_0;
+  real32_T rtb_uv_error_C_mPs_idx_0;
+  real32_T rtb_uv_error_C_mPs_idx_1;
   real32_T rtb_Gain_j_idx_0;
   real32_T rtb_Gain_j_idx_1;
-  real32_T rtb_Gain_idx_0;
-  real32_T rtb_DiscreteTimeIntegrator_i_id;
-  real32_T rtb_DiscreteTimeIntegrator_i__0;
+  real32_T rtb_Gain_idx_1;
+  real32_T u;
 
   /* Outputs for Enabled SubSystem: '<S5>/Velocity_Controller' incorporates:
    *  EnablePort: '<S57>/Enable'
    */
   /* RelationalOperator: '<S56>/Compare' incorporates:
    *  Constant: '<S56>/Constant'
-   *  DiscreteIntegrator: '<S94>/Integrator1'
    *  Gain: '<S87>/gain'
    *  Inport: '<Root>/FMS_Out'
    *  Product: '<S98>/Multiply'
-   *  Signum: '<S97>/Sign1'
-   *  Sum: '<S88>/Sum'
+   *  Sum: '<S97>/Add2'
    */
   if (Controller_U.FMS_Out.ctrl_mode >= 5) {
     if (!Controller_DW.Velocity_Controller_MODE) {
@@ -488,16 +520,16 @@ void Controller_step(void)
      *  Inport: '<Root>/INS_Out'
      *  Trigonometry: '<S96>/Trigonometric Function3'
      */
-    rtb_Add3 = arm_cos_f32(-Controller_U.INS_Out.psi);
-    rtb_VectorConcatenate[0] = rtb_Add3;
+    rtb_Subtract3 = arm_cos_f32(-Controller_U.INS_Out.psi);
+    rtb_VectorConcatenate[0] = rtb_Subtract3;
 
     /* Trigonometry: '<S96>/Trigonometric Function' incorporates:
      *  Gain: '<S95>/Gain'
      *  Inport: '<Root>/INS_Out'
      *  Trigonometry: '<S96>/Trigonometric Function2'
      */
-    rtb_Gain_idx_0 = arm_sin_f32(-Controller_U.INS_Out.psi);
-    rtb_VectorConcatenate[1] = rtb_Gain_idx_0;
+    rtb_Add3 = arm_sin_f32(-Controller_U.INS_Out.psi);
+    rtb_VectorConcatenate[1] = rtb_Add3;
 
     /* SignalConversion: '<S96>/ConcatBufferAtVector Concatenate1In3' incorporates:
      *  Constant: '<S96>/Constant3'
@@ -505,10 +537,10 @@ void Controller_step(void)
     rtb_VectorConcatenate[2] = 0.0F;
 
     /* Gain: '<S96>/Gain' */
-    rtb_VectorConcatenate[3] = -rtb_Gain_idx_0;
+    rtb_VectorConcatenate[3] = -rtb_Add3;
 
     /* Trigonometry: '<S96>/Trigonometric Function3' */
-    rtb_VectorConcatenate[4] = rtb_Add3;
+    rtb_VectorConcatenate[4] = rtb_Subtract3;
 
     /* SignalConversion: '<S96>/ConcatBufferAtVector Concatenate2In3' incorporates:
      *  Constant: '<S96>/Constant4'
@@ -555,8 +587,8 @@ void Controller_step(void)
      *  Constant: '<S97>/const1'
      *  DiscreteIntegrator: '<S94>/Integrator'
      */
-    rtb_Switch_mh_idx_0 = Controller_DW.Integrator_DSTATE_o[0] * 0.001F;
-    rtb_Switch_mh_idx_1 = Controller_DW.Integrator_DSTATE_o[1] * 0.001F;
+    rtb_Switch_mh_idx_0 = Controller_DW.Integrator_DSTATE_o[0] * 0.025F;
+    rtb_Switch_mh_idx_1 = Controller_DW.Integrator_DSTATE_o[1] * 0.025F;
 
     /* Sum: '<S97>/Add' incorporates:
      *  DiscreteIntegrator: '<S94>/Integrator1'
@@ -566,6 +598,27 @@ void Controller_step(void)
       Controller_U.FMS_Out.u_cmd) + rtb_Switch_mh_idx_0;
     rtb_att_error_B_rad_idx_1 = (Controller_DW.Integrator1_DSTATE_g[1] -
       Controller_U.FMS_Out.v_cmd) + rtb_Switch_mh_idx_1;
+
+    /* Saturate: '<S97>/Saturation' incorporates:
+     *  Constant: '<S94>/Constant'
+     */
+    if (CONTROL_PARAM.MC_RESPONSIVENESS > 1.0F) {
+      rtb_Add3 = 1.0F;
+    } else if (CONTROL_PARAM.MC_RESPONSIVENESS < 0.0F) {
+      rtb_Add3 = 0.0F;
+    } else {
+      rtb_Add3 = CONTROL_PARAM.MC_RESPONSIVENESS;
+    }
+
+    /* End of Saturate: '<S97>/Saturation' */
+
+    /* Product: '<S97>/Multiply7' incorporates:
+     *  Constant: '<S97>/const'
+     */
+    rtb_Subtract3 = 980.6F * rtb_Add3;
+
+    /* Product: '<S97>/Multiply' */
+    rtb_DiscreteTimeIntegrator_k = rtb_Subtract3 * Controller_ConstB.Square_k;
 
     /* Signum: '<S97>/Sign' */
     if (rtb_att_error_B_rad_idx_0 < 0.0F) {
@@ -587,20 +640,20 @@ void Controller_step(void)
      *  Sum: '<S97>/Add1'
      *  Sum: '<S97>/Subtract'
      */
-    rtb_Gain_idx_0 = (sqrtf((8.0F * fabsf(rtb_att_error_B_rad_idx_0) +
-      Controller_ConstB.d_e) * Controller_ConstB.d_e) - Controller_ConstB.d_e) *
-      0.5F * rtb_Add3 + rtb_Switch_mh_idx_0;
+    rtb_Gain_idx_1 = (sqrtf((8.0F * fabsf(rtb_att_error_B_rad_idx_0) +
+      rtb_DiscreteTimeIntegrator_k) * rtb_DiscreteTimeIntegrator_k) -
+                      rtb_DiscreteTimeIntegrator_k) * 0.5F * rtb_Add3 +
+      rtb_Switch_mh_idx_0;
 
     /* Sum: '<S97>/Add3' incorporates:
      *  Signum: '<S97>/Sign'
      */
-    rtb_Add3 = rtb_att_error_B_rad_idx_0 + Controller_ConstB.d_e;
+    rtb_Add3 = rtb_att_error_B_rad_idx_0 + rtb_DiscreteTimeIntegrator_k;
 
     /* Sum: '<S97>/Subtract1' incorporates:
      *  Signum: '<S97>/Sign'
      */
-    rtb_DiscreteTimeIntegrator1_a = rtb_att_error_B_rad_idx_0 -
-      Controller_ConstB.d_e;
+    rtb_Gain_ja = rtb_att_error_B_rad_idx_0 - rtb_DiscreteTimeIntegrator_k;
 
     /* Signum: '<S97>/Sign1' */
     if (rtb_Add3 < 0.0F) {
@@ -612,39 +665,50 @@ void Controller_step(void)
     }
 
     /* Signum: '<S97>/Sign2' */
-    if (rtb_DiscreteTimeIntegrator1_a < 0.0F) {
-      rtb_DiscreteTimeIntegrator1_a = -1.0F;
+    if (rtb_Gain_ja < 0.0F) {
+      rtb_Gain_ja = -1.0F;
     } else {
-      if (rtb_DiscreteTimeIntegrator1_a > 0.0F) {
-        rtb_DiscreteTimeIntegrator1_a = 1.0F;
+      if (rtb_Gain_ja > 0.0F) {
+        rtb_Gain_ja = 1.0F;
       }
     }
 
-    /* Sum: '<S97>/Add2' incorporates:
+    /* Sum: '<S97>/Add5' incorporates:
      *  Gain: '<S97>/Gain2'
      *  Product: '<S97>/Multiply4'
      *  Signum: '<S97>/Sign'
+     *  Sum: '<S97>/Add2'
      *  Sum: '<S97>/Add4'
-     *  Sum: '<S97>/Add5'
      *  Sum: '<S97>/Subtract2'
      */
-    rtb_Switch_mh_idx_0 = ((rtb_att_error_B_rad_idx_0 - rtb_Gain_idx_0) +
-      rtb_Switch_mh_idx_0) * ((rtb_Add3 - rtb_DiscreteTimeIntegrator1_a) * 0.5F)
-      + rtb_Gain_idx_0;
-    rtb_Sign1_f_idx_0 = Controller_DW.Integrator1_DSTATE_g[0] -
+    rtb_Gain_idx_1 += ((rtb_att_error_B_rad_idx_0 - rtb_Gain_idx_1) +
+                       rtb_Switch_mh_idx_0) * ((rtb_Add3 - rtb_Gain_ja) * 0.5F);
+
+    /* Sum: '<S97>/Add6' */
+    rtb_Add3 = rtb_Gain_idx_1 + rtb_DiscreteTimeIntegrator_k;
+
+    /* Sum: '<S97>/Subtract3' */
+    rtb_Gain_kv = rtb_Gain_idx_1 - rtb_DiscreteTimeIntegrator_k;
+
+    /* Product: '<S97>/Divide' */
+    rtb_Divide_c_idx_0 = rtb_Gain_idx_1 / rtb_DiscreteTimeIntegrator_k;
+
+    /* Sum: '<S88>/Sum' incorporates:
+     *  DiscreteIntegrator: '<S94>/Integrator1'
+     */
+    rtb_uv_error_C_mPs_idx_0 = Controller_DW.Integrator1_DSTATE_g[0] -
       rtb_DiscreteTimeIntegrator1[0];
+    rtb_Switch_mh_idx_0 = rtb_Gain_idx_1;
 
     /* Signum: '<S97>/Sign' incorporates:
-     *  DiscreteIntegrator: '<S94>/Integrator1'
-     *  Signum: '<S97>/Sign1'
-     *  Sum: '<S88>/Sum'
+     *  Sum: '<S97>/Add2'
      */
     if (rtb_att_error_B_rad_idx_1 < 0.0F) {
-      rtb_Add3 = -1.0F;
+      rtb_Gain_idx_1 = -1.0F;
     } else if (rtb_att_error_B_rad_idx_1 > 0.0F) {
-      rtb_Add3 = 1.0F;
+      rtb_Gain_idx_1 = 1.0F;
     } else {
-      rtb_Add3 = rtb_att_error_B_rad_idx_1;
+      rtb_Gain_idx_1 = rtb_att_error_B_rad_idx_1;
     }
 
     /* Sum: '<S97>/Add2' incorporates:
@@ -658,36 +722,36 @@ void Controller_step(void)
      *  Sum: '<S97>/Add1'
      *  Sum: '<S97>/Subtract'
      */
-    rtb_Gain_idx_0 = (sqrtf((8.0F * fabsf(rtb_att_error_B_rad_idx_1) +
-      Controller_ConstB.d_e) * Controller_ConstB.d_e) - Controller_ConstB.d_e) *
-      0.5F * rtb_Add3 + rtb_Switch_mh_idx_1;
+    rtb_Gain_idx_1 = (sqrtf((8.0F * fabsf(rtb_att_error_B_rad_idx_1) +
+      rtb_DiscreteTimeIntegrator_k) * rtb_DiscreteTimeIntegrator_k) -
+                      rtb_DiscreteTimeIntegrator_k) * 0.5F * rtb_Gain_idx_1 +
+      rtb_Switch_mh_idx_1;
 
     /* Sum: '<S97>/Add3' incorporates:
      *  Signum: '<S97>/Sign'
      */
-    rtb_Add3 = rtb_att_error_B_rad_idx_1 + Controller_ConstB.d_e;
+    u = rtb_att_error_B_rad_idx_1 + rtb_DiscreteTimeIntegrator_k;
 
     /* Sum: '<S97>/Subtract1' incorporates:
      *  Signum: '<S97>/Sign'
      */
-    rtb_DiscreteTimeIntegrator1_a = rtb_att_error_B_rad_idx_1 -
-      Controller_ConstB.d_e;
+    rtb_Gain_ja = rtb_att_error_B_rad_idx_1 - rtb_DiscreteTimeIntegrator_k;
 
     /* Signum: '<S97>/Sign1' */
-    if (rtb_Add3 < 0.0F) {
-      rtb_Add3 = -1.0F;
+    if (u < 0.0F) {
+      u = -1.0F;
     } else {
-      if (rtb_Add3 > 0.0F) {
-        rtb_Add3 = 1.0F;
+      if (u > 0.0F) {
+        u = 1.0F;
       }
     }
 
     /* Signum: '<S97>/Sign2' */
-    if (rtb_DiscreteTimeIntegrator1_a < 0.0F) {
-      rtb_DiscreteTimeIntegrator1_a = -1.0F;
+    if (rtb_Gain_ja < 0.0F) {
+      rtb_Gain_ja = -1.0F;
     } else {
-      if (rtb_DiscreteTimeIntegrator1_a > 0.0F) {
-        rtb_DiscreteTimeIntegrator1_a = 1.0F;
+      if (rtb_Gain_ja > 0.0F) {
+        rtb_Gain_ja = 1.0F;
       }
     }
 
@@ -699,14 +763,19 @@ void Controller_step(void)
      *  Sum: '<S97>/Add4'
      *  Sum: '<S97>/Subtract2'
      */
-    rtb_Gain_idx_0 += ((rtb_att_error_B_rad_idx_1 - rtb_Gain_idx_0) +
-                       rtb_Switch_mh_idx_1) * ((rtb_Add3 -
-      rtb_DiscreteTimeIntegrator1_a) * 0.5F);
+    rtb_Gain_idx_1 += ((rtb_att_error_B_rad_idx_1 - rtb_Gain_idx_1) +
+                       rtb_Switch_mh_idx_1) * ((u - rtb_Gain_ja) * 0.5F);
+
+    /* Sum: '<S97>/Add6' */
+    u = rtb_Gain_idx_1 + rtb_DiscreteTimeIntegrator_k;
+
+    /* Sum: '<S97>/Subtract3' */
+    rtb_Switch_mh_idx_1 = rtb_Gain_idx_1 - rtb_DiscreteTimeIntegrator_k;
 
     /* Sum: '<S88>/Sum' incorporates:
      *  DiscreteIntegrator: '<S94>/Integrator1'
      */
-    rtb_Switch_mh_idx_1 = Controller_DW.Integrator1_DSTATE_g[1] -
+    rtb_uv_error_C_mPs_idx_1 = Controller_DW.Integrator1_DSTATE_g[1] -
       rtb_DiscreteTimeIntegrator1[1];
 
     /* DiscreteIntegrator: '<S99>/Discrete-Time Integrator' */
@@ -767,24 +836,28 @@ void Controller_step(void)
 
     /* DiscreteIntegrator: '<S101>/Discrete-Time Integrator1' */
     if (Controller_DW.DiscreteTimeIntegrator1_IC_LO_b != 0) {
-      Controller_DW.DiscreteTimeIntegrator1_DSTAT_m[0] = rtb_Sign1_f_idx_0;
-      Controller_DW.DiscreteTimeIntegrator1_DSTAT_m[1] = rtb_Switch_mh_idx_1;
+      Controller_DW.DiscreteTimeIntegrator1_DSTAT_m[0] =
+        rtb_uv_error_C_mPs_idx_0;
+      Controller_DW.DiscreteTimeIntegrator1_DSTAT_m[1] =
+        rtb_uv_error_C_mPs_idx_1;
     }
 
     if ((Controller_U.FMS_Out.reset != 0) ||
         (Controller_DW.DiscreteTimeIntegrator1_Prev_a4 != 0)) {
-      Controller_DW.DiscreteTimeIntegrator1_DSTAT_m[0] = rtb_Sign1_f_idx_0;
-      Controller_DW.DiscreteTimeIntegrator1_DSTAT_m[1] = rtb_Switch_mh_idx_1;
+      Controller_DW.DiscreteTimeIntegrator1_DSTAT_m[0] =
+        rtb_uv_error_C_mPs_idx_0;
+      Controller_DW.DiscreteTimeIntegrator1_DSTAT_m[1] =
+        rtb_uv_error_C_mPs_idx_1;
     }
 
     /* Gain: '<S101>/Gain' incorporates:
      *  DiscreteIntegrator: '<S101>/Discrete-Time Integrator1'
      *  Sum: '<S101>/Sum5'
      */
-    rtb_Gain_j_idx_0 = (rtb_Sign1_f_idx_0 -
+    rtb_Gain_j_idx_0 = (rtb_uv_error_C_mPs_idx_0 -
                         Controller_DW.DiscreteTimeIntegrator1_DSTAT_m[0]) *
       62.831852F;
-    rtb_Gain_j_idx_1 = (rtb_Switch_mh_idx_1 -
+    rtb_Gain_j_idx_1 = (rtb_uv_error_C_mPs_idx_1 -
                         Controller_DW.DiscreteTimeIntegrator1_DSTAT_m[1]) *
       62.831852F;
 
@@ -804,32 +877,30 @@ void Controller_step(void)
     /* Product: '<S98>/Multiply' incorporates:
      *  Constant: '<S98>/kd'
      */
-    rtb_DiscreteTimeIntegrator1_a = CONTROL_PARAM.MC_VEL_XY_D *
-      rtb_att_error_B_rad_idx_0;
+    rtb_Gain_ja = CONTROL_PARAM.MC_VEL_XY_D * rtb_att_error_B_rad_idx_0;
 
     /* Saturate: '<S98>/Saturation' */
-    if (rtb_DiscreteTimeIntegrator1_a > CONTROL_PARAM.MC_VEL_XY_D_MAX) {
-      rtb_DiscreteTimeIntegrator1_a = CONTROL_PARAM.MC_VEL_XY_D_MAX;
+    if (rtb_Gain_ja > CONTROL_PARAM.MC_VEL_XY_D_MAX) {
+      rtb_Gain_ja = CONTROL_PARAM.MC_VEL_XY_D_MAX;
     } else {
-      if (rtb_DiscreteTimeIntegrator1_a < CONTROL_PARAM.MC_VEL_XY_D_MIN) {
-        rtb_DiscreteTimeIntegrator1_a = CONTROL_PARAM.MC_VEL_XY_D_MIN;
+      if (rtb_Gain_ja < CONTROL_PARAM.MC_VEL_XY_D_MIN) {
+        rtb_Gain_ja = CONTROL_PARAM.MC_VEL_XY_D_MIN;
       }
     }
 
-    rtb_att_error_B_rad_idx_0 = rtb_DiscreteTimeIntegrator1_a;
+    rtb_att_error_B_rad_idx_0 = rtb_Gain_ja;
 
     /* Product: '<S98>/Multiply' incorporates:
      *  Constant: '<S98>/kd'
      */
-    rtb_DiscreteTimeIntegrator1_a = CONTROL_PARAM.MC_VEL_XY_D *
-      rtb_att_error_B_rad_idx_1;
+    rtb_Gain_ja = CONTROL_PARAM.MC_VEL_XY_D * rtb_att_error_B_rad_idx_1;
 
     /* Saturate: '<S98>/Saturation' */
-    if (rtb_DiscreteTimeIntegrator1_a > CONTROL_PARAM.MC_VEL_XY_D_MAX) {
-      rtb_DiscreteTimeIntegrator1_a = CONTROL_PARAM.MC_VEL_XY_D_MAX;
+    if (rtb_Gain_ja > CONTROL_PARAM.MC_VEL_XY_D_MAX) {
+      rtb_Gain_ja = CONTROL_PARAM.MC_VEL_XY_D_MAX;
     } else {
-      if (rtb_DiscreteTimeIntegrator1_a < CONTROL_PARAM.MC_VEL_XY_D_MIN) {
-        rtb_DiscreteTimeIntegrator1_a = CONTROL_PARAM.MC_VEL_XY_D_MIN;
+      if (rtb_Gain_ja < CONTROL_PARAM.MC_VEL_XY_D_MIN) {
+        rtb_Gain_ja = CONTROL_PARAM.MC_VEL_XY_D_MIN;
       }
     }
 
@@ -854,28 +925,29 @@ void Controller_step(void)
      */
     if (Controller_U.FMS_Out.ctrl_mode == 6) {
       rtb_att_error_B_rad_idx_0 = ((Controller_U.FMS_Out.cmd_mask & 64) > 0 ?
-        (CONTROL_PARAM.MC_VEL_XY_P * rtb_Sign1_f_idx_0 +
+        (CONTROL_PARAM.MC_VEL_XY_P * rtb_uv_error_C_mPs_idx_0 +
          Controller_DW.DiscreteTimeIntegrator_DSTATE_m[0]) +
         rtb_att_error_B_rad_idx_0 : 0.0F) + ((Controller_U.FMS_Out.cmd_mask &
         512) > 0 ? Controller_U.FMS_Out.ax_cmd : 0.0F);
       rtb_att_error_B_rad_idx_1 = ((Controller_U.FMS_Out.cmd_mask & 128) > 0 ?
-        (CONTROL_PARAM.MC_VEL_XY_P * rtb_Switch_mh_idx_1 +
-         Controller_DW.DiscreteTimeIntegrator_DSTATE_m[1]) +
-        rtb_DiscreteTimeIntegrator1_a : 0.0F) + ((Controller_U.FMS_Out.cmd_mask
-        & 1024) > 0 ? Controller_U.FMS_Out.ay_cmd : 0.0F);
+        (CONTROL_PARAM.MC_VEL_XY_P * rtb_uv_error_C_mPs_idx_1 +
+         Controller_DW.DiscreteTimeIntegrator_DSTATE_m[1]) + rtb_Gain_ja : 0.0F)
+        + ((Controller_U.FMS_Out.cmd_mask & 1024) > 0 ?
+           Controller_U.FMS_Out.ay_cmd : 0.0F);
     } else {
-      rtb_att_error_B_rad_idx_0 += CONTROL_PARAM.MC_VEL_XY_P * rtb_Sign1_f_idx_0
-        + Controller_DW.DiscreteTimeIntegrator_DSTATE_m[0];
+      rtb_att_error_B_rad_idx_0 += CONTROL_PARAM.MC_VEL_XY_P *
+        rtb_uv_error_C_mPs_idx_0 +
+        Controller_DW.DiscreteTimeIntegrator_DSTATE_m[0];
       rtb_att_error_B_rad_idx_1 = (CONTROL_PARAM.MC_VEL_XY_P *
-        rtb_Switch_mh_idx_1 + Controller_DW.DiscreteTimeIntegrator_DSTATE_m[1])
-        + rtb_DiscreteTimeIntegrator1_a;
+        rtb_uv_error_C_mPs_idx_1 +
+        Controller_DW.DiscreteTimeIntegrator_DSTATE_m[1]) + rtb_Gain_ja;
     }
 
     /* End of Switch: '<S90>/Switch' */
     rtb_att_error_B_rad_idx_0 *= 1.1F;
 
     /* Gain: '<S87>/gain' */
-    rtb_DiscreteTimeIntegrator1_a = 1.1F * rtb_att_error_B_rad_idx_1;
+    rtb_Gain_ja = 1.1F * rtb_att_error_B_rad_idx_1;
 
     /* Update for DiscreteIntegrator: '<S94>/Integrator1' */
     Controller_DW.Integrator1_IC_LOADING_e = 0U;
@@ -892,15 +964,15 @@ void Controller_step(void)
     /* Trigonometry: '<S87>/Atan' incorporates:
      *  Product: '<S87>/Divide'
      */
-    rtb_Add3 = atanf(rtb_DiscreteTimeIntegrator1_a / 9.8055F);
+    rtb_att_error_B_rad_idx_1 = atanf(rtb_Gain_ja / 9.8055F);
 
     /* Saturate: '<S87>/Saturation' */
-    if (rtb_Add3 > CONTROL_PARAM.MC_ROLL_PITCH_LIM) {
+    if (rtb_att_error_B_rad_idx_1 > CONTROL_PARAM.MC_ROLL_PITCH_LIM) {
       Controller_B.Saturation_c[0] = CONTROL_PARAM.MC_ROLL_PITCH_LIM;
-    } else if (rtb_Add3 < -CONTROL_PARAM.MC_ROLL_PITCH_LIM) {
+    } else if (rtb_att_error_B_rad_idx_1 < -CONTROL_PARAM.MC_ROLL_PITCH_LIM) {
       Controller_B.Saturation_c[0] = -CONTROL_PARAM.MC_ROLL_PITCH_LIM;
     } else {
-      Controller_B.Saturation_c[0] = rtb_Add3;
+      Controller_B.Saturation_c[0] = rtb_att_error_B_rad_idx_1;
     }
 
     /* Update for DiscreteIntegrator: '<S94>/Integrator1' incorporates:
@@ -909,27 +981,22 @@ void Controller_step(void)
     Controller_DW.Integrator1_DSTATE_g[0] += 0.002F *
       Controller_DW.Integrator_DSTATE_o[0];
 
-    /* Signum: '<S97>/Sign3' incorporates:
-     *  Product: '<S97>/Divide'
-     *  Sum: '<S97>/Add6'
-     */
-    rtb_Add3 = rtb_Switch_mh_idx_0 + Controller_ConstB.d_e;
-
-    /* Signum: '<S97>/Sign4' incorporates:
-     *  Product: '<S97>/Divide'
-     *  Sum: '<S97>/Subtract3'
-     */
-    rtb_att_error_B_rad_idx_1 = rtb_Switch_mh_idx_0 - Controller_ConstB.d_e;
-
     /* Signum: '<S97>/Sign5' incorporates:
-     *  Product: '<S97>/Divide'
+     *  Signum: '<S97>/Sign6'
      */
     if (rtb_Switch_mh_idx_0 < 0.0F) {
-      rtb_DiscreteTimeIntegrator_i_id = -1.0F;
+      rtb_Switch_mh_idx_0 = -1.0F;
+
+      /* Signum: '<S97>/Sign6' */
+      rtb_att_error_B_rad_idx_1 = -1.0F;
     } else if (rtb_Switch_mh_idx_0 > 0.0F) {
-      rtb_DiscreteTimeIntegrator_i_id = 1.0F;
+      rtb_Switch_mh_idx_0 = 1.0F;
+
+      /* Signum: '<S97>/Sign6' */
+      rtb_att_error_B_rad_idx_1 = 1.0F;
     } else {
-      rtb_DiscreteTimeIntegrator_i_id = rtb_Switch_mh_idx_0;
+      /* Signum: '<S97>/Sign6' */
+      rtb_att_error_B_rad_idx_1 = rtb_Switch_mh_idx_0;
     }
 
     /* Signum: '<S97>/Sign3' */
@@ -942,46 +1009,33 @@ void Controller_step(void)
     }
 
     /* Signum: '<S97>/Sign4' */
-    if (rtb_att_error_B_rad_idx_1 < 0.0F) {
-      rtb_att_error_B_rad_idx_1 = -1.0F;
+    if (rtb_Gain_kv < 0.0F) {
+      rtb_Gain_kv = -1.0F;
     } else {
-      if (rtb_att_error_B_rad_idx_1 > 0.0F) {
-        rtb_att_error_B_rad_idx_1 = 1.0F;
+      if (rtb_Gain_kv > 0.0F) {
+        rtb_Gain_kv = 1.0F;
       }
     }
 
-    /* Signum: '<S97>/Sign6' incorporates:
-     *  Product: '<S97>/Divide'
-     */
-    if (rtb_Switch_mh_idx_0 < 0.0F) {
-      rtb_DiscreteTimeIntegrator_i__0 = -1.0F;
-    } else if (rtb_Switch_mh_idx_0 > 0.0F) {
-      rtb_DiscreteTimeIntegrator_i__0 = 1.0F;
-    } else {
-      rtb_DiscreteTimeIntegrator_i__0 = rtb_Switch_mh_idx_0;
-    }
-
     /* Update for DiscreteIntegrator: '<S94>/Integrator' incorporates:
-     *  Constant: '<S97>/const'
      *  Gain: '<S97>/Gain3'
-     *  Product: '<S97>/Divide'
+     *  Gain: '<S97>/Gain4'
      *  Product: '<S97>/Multiply5'
      *  Product: '<S97>/Multiply6'
      *  Sum: '<S97>/Subtract4'
      *  Sum: '<S97>/Subtract5'
      *  Sum: '<S97>/Subtract6'
      */
-    Controller_DW.Integrator_DSTATE_o[0] += ((rtb_Switch_mh_idx_0 /
-      Controller_ConstB.d_e - rtb_DiscreteTimeIntegrator_i_id) *
-      Controller_ConstB.Gain4_d * ((rtb_Add3 - rtb_att_error_B_rad_idx_1) * 0.5F)
-      - rtb_DiscreteTimeIntegrator_i__0 * 1961.2F) * 0.002F;
+    Controller_DW.Integrator_DSTATE_o[0] += ((rtb_Divide_c_idx_0 -
+      rtb_Switch_mh_idx_0) * -rtb_Subtract3 * ((rtb_Add3 - rtb_Gain_kv) * 0.5F)
+      - rtb_att_error_B_rad_idx_1 * rtb_Subtract3) * 0.002F;
 
     /* Update for DiscreteIntegrator: '<S99>/Discrete-Time Integrator' incorporates:
      *  Constant: '<S99>/ki'
      *  Product: '<S99>/Multiply'
      */
     Controller_DW.DiscreteTimeIntegrator_DSTATE_m[0] +=
-      CONTROL_PARAM.MC_VEL_XY_I * rtb_Sign1_f_idx_0 * 0.002F;
+      CONTROL_PARAM.MC_VEL_XY_I * rtb_uv_error_C_mPs_idx_0 * 0.002F;
     if (Controller_DW.DiscreteTimeIntegrator_DSTATE_m[0] >=
         CONTROL_PARAM.MC_VEL_XY_I_MAX) {
       Controller_DW.DiscreteTimeIntegrator_DSTATE_m[0] =
@@ -1005,17 +1059,16 @@ void Controller_step(void)
      *  Sqrt: '<S91>/Sqrt'
      *  Sum: '<S91>/Sum of Elements'
      */
-    rtb_Add3 = atanf(-rtb_att_error_B_rad_idx_0 / sqrtf
-                     (rtb_DiscreteTimeIntegrator1_a *
-                      rtb_DiscreteTimeIntegrator1_a + 96.1478271F));
+    rtb_att_error_B_rad_idx_1 = atanf(-rtb_att_error_B_rad_idx_0 / sqrtf
+      (rtb_Gain_ja * rtb_Gain_ja + 96.1478271F));
 
     /* Saturate: '<S87>/Saturation' */
-    if (rtb_Add3 > CONTROL_PARAM.MC_ROLL_PITCH_LIM) {
+    if (rtb_att_error_B_rad_idx_1 > CONTROL_PARAM.MC_ROLL_PITCH_LIM) {
       Controller_B.Saturation_c[1] = CONTROL_PARAM.MC_ROLL_PITCH_LIM;
-    } else if (rtb_Add3 < -CONTROL_PARAM.MC_ROLL_PITCH_LIM) {
+    } else if (rtb_att_error_B_rad_idx_1 < -CONTROL_PARAM.MC_ROLL_PITCH_LIM) {
       Controller_B.Saturation_c[1] = -CONTROL_PARAM.MC_ROLL_PITCH_LIM;
     } else {
-      Controller_B.Saturation_c[1] = rtb_Add3;
+      Controller_B.Saturation_c[1] = rtb_att_error_B_rad_idx_1;
     }
 
     /* Update for DiscreteIntegrator: '<S94>/Integrator1' incorporates:
@@ -1024,55 +1077,47 @@ void Controller_step(void)
     Controller_DW.Integrator1_DSTATE_g[1] += 0.002F *
       Controller_DW.Integrator_DSTATE_o[1];
 
-    /* Signum: '<S97>/Sign3' incorporates:
-     *  Sum: '<S97>/Add6'
+    /* Signum: '<S97>/Sign5' incorporates:
+     *  Signum: '<S97>/Sign6'
      */
-    rtb_Add3 = rtb_Gain_idx_0 + Controller_ConstB.d_e;
+    if (rtb_Gain_idx_1 < 0.0F) {
+      rtb_att_error_B_rad_idx_1 = -1.0F;
 
-    /* Signum: '<S97>/Sign4' incorporates:
-     *  Sum: '<S97>/Subtract3'
-     */
-    rtb_att_error_B_rad_idx_1 = rtb_Gain_idx_0 - Controller_ConstB.d_e;
+      /* Signum: '<S97>/Sign6' */
+      rtb_Gain_ja = -1.0F;
+    } else if (rtb_Gain_idx_1 > 0.0F) {
+      rtb_att_error_B_rad_idx_1 = 1.0F;
 
-    /* Signum: '<S97>/Sign5' */
-    if (rtb_Gain_idx_0 < 0.0F) {
-      rtb_Switch_mh_idx_0 = -1.0F;
-    } else if (rtb_Gain_idx_0 > 0.0F) {
-      rtb_Switch_mh_idx_0 = 1.0F;
+      /* Signum: '<S97>/Sign6' */
+      rtb_Gain_ja = 1.0F;
     } else {
-      rtb_Switch_mh_idx_0 = rtb_Gain_idx_0;
+      rtb_att_error_B_rad_idx_1 = rtb_Gain_idx_1;
+
+      /* Signum: '<S97>/Sign6' */
+      rtb_Gain_ja = rtb_Gain_idx_1;
     }
 
     /* Signum: '<S97>/Sign3' */
-    if (rtb_Add3 < 0.0F) {
-      rtb_Add3 = -1.0F;
+    if (u < 0.0F) {
+      u = -1.0F;
     } else {
-      if (rtb_Add3 > 0.0F) {
-        rtb_Add3 = 1.0F;
+      if (u > 0.0F) {
+        u = 1.0F;
       }
     }
 
     /* Signum: '<S97>/Sign4' */
-    if (rtb_att_error_B_rad_idx_1 < 0.0F) {
-      rtb_att_error_B_rad_idx_1 = -1.0F;
+    if (rtb_Switch_mh_idx_1 < 0.0F) {
+      rtb_Switch_mh_idx_1 = -1.0F;
     } else {
-      if (rtb_att_error_B_rad_idx_1 > 0.0F) {
-        rtb_att_error_B_rad_idx_1 = 1.0F;
+      if (rtb_Switch_mh_idx_1 > 0.0F) {
+        rtb_Switch_mh_idx_1 = 1.0F;
       }
     }
 
-    /* Signum: '<S97>/Sign6' */
-    if (rtb_Gain_idx_0 < 0.0F) {
-      rtb_DiscreteTimeIntegrator1_a = -1.0F;
-    } else if (rtb_Gain_idx_0 > 0.0F) {
-      rtb_DiscreteTimeIntegrator1_a = 1.0F;
-    } else {
-      rtb_DiscreteTimeIntegrator1_a = rtb_Gain_idx_0;
-    }
-
     /* Update for DiscreteIntegrator: '<S94>/Integrator' incorporates:
-     *  Constant: '<S97>/const'
      *  Gain: '<S97>/Gain3'
+     *  Gain: '<S97>/Gain4'
      *  Product: '<S97>/Divide'
      *  Product: '<S97>/Multiply5'
      *  Product: '<S97>/Multiply6'
@@ -1080,17 +1125,17 @@ void Controller_step(void)
      *  Sum: '<S97>/Subtract5'
      *  Sum: '<S97>/Subtract6'
      */
-    Controller_DW.Integrator_DSTATE_o[1] += ((rtb_Gain_idx_0 /
-      Controller_ConstB.d_e - rtb_Switch_mh_idx_0) * Controller_ConstB.Gain4_d *
-      ((rtb_Add3 - rtb_att_error_B_rad_idx_1) * 0.5F) -
-      rtb_DiscreteTimeIntegrator1_a * 1961.2F) * 0.002F;
+    Controller_DW.Integrator_DSTATE_o[1] += ((rtb_Gain_idx_1 /
+      rtb_DiscreteTimeIntegrator_k - rtb_att_error_B_rad_idx_1) * -rtb_Subtract3
+      * ((u - rtb_Switch_mh_idx_1) * 0.5F) - rtb_Gain_ja * rtb_Subtract3) *
+      0.002F;
 
     /* Update for DiscreteIntegrator: '<S99>/Discrete-Time Integrator' incorporates:
      *  Constant: '<S99>/ki'
      *  Product: '<S99>/Multiply'
      */
     Controller_DW.DiscreteTimeIntegrator_DSTATE_m[1] +=
-      CONTROL_PARAM.MC_VEL_XY_I * rtb_Switch_mh_idx_1 * 0.002F;
+      CONTROL_PARAM.MC_VEL_XY_I * rtb_uv_error_C_mPs_idx_1 * 0.002F;
     if (Controller_DW.DiscreteTimeIntegrator_DSTATE_m[1] >=
         CONTROL_PARAM.MC_VEL_XY_I_MAX) {
       Controller_DW.DiscreteTimeIntegrator_DSTATE_m[1] =
@@ -1165,13 +1210,13 @@ void Controller_step(void)
   att_est_B_rad[1] = Controller_U.INS_Out.theta;
 
   /* Sum: '<S79>/Sum' */
-  rtb_DiscreteTimeIntegrator1_a = att_cmd_B_rad[0] - att_est_B_rad[0];
+  rtb_Gain_ja = att_cmd_B_rad[0] - att_est_B_rad[0];
 
   /* Product: '<S82>/Divide1' incorporates:
    *  Abs: '<S82>/Abs'
    *  Constant: '<S82>/const2'
    */
-  rtb_Gain_idx_0 = fabsf(rtb_DiscreteTimeIntegrator1_a) / 0.002F;
+  rtb_Gain_idx_1 = fabsf(rtb_Gain_ja) / 0.002F;
 
   /* Product: '<S82>/Divide' incorporates:
    *  Constant: '<S80>/Constant1'
@@ -1179,15 +1224,15 @@ void Controller_step(void)
    *  Math: '<S82>/Square'
    *  SignalConversion: '<S82>/TmpSignal ConversionAtSquareInport1'
    */
-  rtb_Add3 = 9.5993F / (CONTROL_PARAM.MC_ROLL_P * CONTROL_PARAM.MC_ROLL_P);
+  rtb_Subtract3 = 9.5993F / (CONTROL_PARAM.MC_ROLL_P * CONTROL_PARAM.MC_ROLL_P);
 
   /* Signum: '<S82>/Sign' */
-  if (rtb_DiscreteTimeIntegrator1_a < 0.0F) {
-    rtb_att_error_B_rad_idx_1 = -1.0F;
-  } else if (rtb_DiscreteTimeIntegrator1_a > 0.0F) {
-    rtb_att_error_B_rad_idx_1 = 1.0F;
+  if (rtb_Gain_ja < 0.0F) {
+    rtb_Add3 = -1.0F;
+  } else if (rtb_Gain_ja > 0.0F) {
+    rtb_Add3 = 1.0F;
   } else {
-    rtb_att_error_B_rad_idx_1 = rtb_DiscreteTimeIntegrator1_a;
+    rtb_Add3 = rtb_Gain_ja;
   }
 
   /* Switch: '<S82>/Switch' incorporates:
@@ -1205,53 +1250,51 @@ void Controller_step(void)
    *  Sqrt: '<S82>/Sqrt'
    *  Sum: '<S82>/Subtract'
    */
-  if ((rtb_DiscreteTimeIntegrator1_a <= rtb_Add3) &&
-      (rtb_DiscreteTimeIntegrator1_a >= -rtb_Add3)) {
-    rtb_att_error_B_rad_idx_1 = rtb_DiscreteTimeIntegrator1_a *
-      CONTROL_PARAM.MC_ROLL_P;
+  if ((rtb_Gain_ja <= rtb_Subtract3) && (rtb_Gain_ja >= -rtb_Subtract3)) {
+    rtb_Add3 = rtb_Gain_ja * CONTROL_PARAM.MC_ROLL_P;
   } else {
-    rtb_att_error_B_rad_idx_1 *= sqrtf((rtb_att_error_B_rad_idx_1 *
-      rtb_DiscreteTimeIntegrator1_a - 0.5F * rtb_Add3) * Controller_ConstB.Gain);
+    rtb_Add3 *= sqrtf((rtb_Add3 * rtb_Gain_ja - 0.5F * rtb_Subtract3) *
+                      Controller_ConstB.Gain);
   }
 
   /* Gain: '<S82>/Gain3' */
-  rtb_Add3 = -rtb_Gain_idx_0;
+  rtb_Subtract3 = -rtb_Gain_idx_1;
 
   /* Switch: '<S83>/Switch' incorporates:
    *  Gain: '<S82>/Gain3'
    *  RelationalOperator: '<S83>/UpperRelop'
    */
-  if (rtb_att_error_B_rad_idx_1 >= -rtb_Gain_idx_0) {
-    rtb_Add3 = rtb_att_error_B_rad_idx_1;
+  if (rtb_Add3 >= -rtb_Gain_idx_1) {
+    rtb_Subtract3 = rtb_Add3;
   }
 
   /* Switch: '<S83>/Switch2' incorporates:
    *  RelationalOperator: '<S83>/LowerRelop1'
    */
-  if (rtb_att_error_B_rad_idx_1 <= rtb_Gain_idx_0) {
-    rtb_Gain_idx_0 = rtb_Add3;
+  if (rtb_Add3 <= rtb_Gain_idx_1) {
+    rtb_Gain_idx_1 = rtb_Subtract3;
   }
 
   /* Saturate: '<S61>/Saturation1' */
-  if (rtb_Gain_idx_0 > CONTROL_PARAM.MC_RATE_XY_LIM) {
-    rtb_Gain_idx_0 = CONTROL_PARAM.MC_RATE_XY_LIM;
+  if (rtb_Gain_idx_1 > CONTROL_PARAM.MC_RATE_XY_LIM) {
+    rtb_Gain_idx_1 = CONTROL_PARAM.MC_RATE_XY_LIM;
   } else {
-    if (rtb_Gain_idx_0 < -CONTROL_PARAM.MC_RATE_XY_LIM) {
-      rtb_Gain_idx_0 = -CONTROL_PARAM.MC_RATE_XY_LIM;
+    if (rtb_Gain_idx_1 < -CONTROL_PARAM.MC_RATE_XY_LIM) {
+      rtb_Gain_idx_1 = -CONTROL_PARAM.MC_RATE_XY_LIM;
     }
   }
 
   /* Product: '<S82>/Divide1' */
-  rtb_Switch_mh_idx_0 = rtb_Gain_idx_0;
+  rtb_Switch_mh_idx_0 = rtb_Gain_idx_1;
 
   /* Sum: '<S79>/Sum' */
-  rtb_DiscreteTimeIntegrator1_a = att_cmd_B_rad[1] - att_est_B_rad[1];
+  rtb_Gain_ja = att_cmd_B_rad[1] - att_est_B_rad[1];
 
   /* Product: '<S82>/Divide1' incorporates:
    *  Abs: '<S82>/Abs'
    *  Constant: '<S82>/const2'
    */
-  rtb_Gain_idx_0 = fabsf(rtb_DiscreteTimeIntegrator1_a) / 0.002F;
+  rtb_Gain_idx_1 = fabsf(rtb_Gain_ja) / 0.002F;
 
   /* Product: '<S82>/Divide' incorporates:
    *  Constant: '<S80>/Constant2'
@@ -1259,15 +1302,15 @@ void Controller_step(void)
    *  Math: '<S82>/Square'
    *  SignalConversion: '<S82>/TmpSignal ConversionAtSquareInport1'
    */
-  rtb_Add3 = 9.5993F / (CONTROL_PARAM.MC_PITCH_P * CONTROL_PARAM.MC_PITCH_P);
+  rtb_Subtract3 = 9.5993F / (CONTROL_PARAM.MC_PITCH_P * CONTROL_PARAM.MC_PITCH_P);
 
   /* Signum: '<S82>/Sign' */
-  if (rtb_DiscreteTimeIntegrator1_a < 0.0F) {
-    rtb_att_error_B_rad_idx_1 = -1.0F;
-  } else if (rtb_DiscreteTimeIntegrator1_a > 0.0F) {
-    rtb_att_error_B_rad_idx_1 = 1.0F;
+  if (rtb_Gain_ja < 0.0F) {
+    rtb_Add3 = -1.0F;
+  } else if (rtb_Gain_ja > 0.0F) {
+    rtb_Add3 = 1.0F;
   } else {
-    rtb_att_error_B_rad_idx_1 = rtb_DiscreteTimeIntegrator1_a;
+    rtb_Add3 = rtb_Gain_ja;
   }
 
   /* Switch: '<S82>/Switch' incorporates:
@@ -1285,39 +1328,37 @@ void Controller_step(void)
    *  Sqrt: '<S82>/Sqrt'
    *  Sum: '<S82>/Subtract'
    */
-  if ((rtb_DiscreteTimeIntegrator1_a <= rtb_Add3) &&
-      (rtb_DiscreteTimeIntegrator1_a >= -rtb_Add3)) {
-    rtb_att_error_B_rad_idx_1 = rtb_DiscreteTimeIntegrator1_a *
-      CONTROL_PARAM.MC_PITCH_P;
+  if ((rtb_Gain_ja <= rtb_Subtract3) && (rtb_Gain_ja >= -rtb_Subtract3)) {
+    rtb_Add3 = rtb_Gain_ja * CONTROL_PARAM.MC_PITCH_P;
   } else {
-    rtb_att_error_B_rad_idx_1 *= sqrtf((rtb_att_error_B_rad_idx_1 *
-      rtb_DiscreteTimeIntegrator1_a - 0.5F * rtb_Add3) * Controller_ConstB.Gain);
+    rtb_Add3 *= sqrtf((rtb_Add3 * rtb_Gain_ja - 0.5F * rtb_Subtract3) *
+                      Controller_ConstB.Gain);
   }
 
   /* Gain: '<S82>/Gain3' */
-  rtb_Add3 = -rtb_Gain_idx_0;
+  rtb_Subtract3 = -rtb_Gain_idx_1;
 
   /* Switch: '<S83>/Switch' incorporates:
    *  Gain: '<S82>/Gain3'
    *  RelationalOperator: '<S83>/UpperRelop'
    */
-  if (rtb_att_error_B_rad_idx_1 >= -rtb_Gain_idx_0) {
-    rtb_Add3 = rtb_att_error_B_rad_idx_1;
+  if (rtb_Add3 >= -rtb_Gain_idx_1) {
+    rtb_Subtract3 = rtb_Add3;
   }
 
   /* Switch: '<S83>/Switch2' incorporates:
    *  RelationalOperator: '<S83>/LowerRelop1'
    */
-  if (rtb_att_error_B_rad_idx_1 <= rtb_Gain_idx_0) {
-    rtb_Gain_idx_0 = rtb_Add3;
+  if (rtb_Add3 <= rtb_Gain_idx_1) {
+    rtb_Gain_idx_1 = rtb_Subtract3;
   }
 
   /* Saturate: '<S61>/Saturation1' */
-  if (rtb_Gain_idx_0 > CONTROL_PARAM.MC_RATE_XY_LIM) {
-    rtb_Gain_idx_0 = CONTROL_PARAM.MC_RATE_XY_LIM;
+  if (rtb_Gain_idx_1 > CONTROL_PARAM.MC_RATE_XY_LIM) {
+    rtb_Gain_idx_1 = CONTROL_PARAM.MC_RATE_XY_LIM;
   } else {
-    if (rtb_Gain_idx_0 < -CONTROL_PARAM.MC_RATE_XY_LIM) {
-      rtb_Gain_idx_0 = -CONTROL_PARAM.MC_RATE_XY_LIM;
+    if (rtb_Gain_idx_1 < -CONTROL_PARAM.MC_RATE_XY_LIM) {
+      rtb_Gain_idx_1 = -CONTROL_PARAM.MC_RATE_XY_LIM;
     }
   }
 
@@ -1342,22 +1383,22 @@ void Controller_step(void)
   /* Trigonometry: '<S73>/Cos1' incorporates:
    *  Inport: '<Root>/INS_Out'
    */
-  rtb_DiscreteTimeIntegrator1_a = arm_cos_f32(Controller_U.INS_Out.theta);
+  rtb_Subtract3 = arm_cos_f32(Controller_U.INS_Out.theta);
 
   /* Product: '<S73>/Multiply3' */
-  rtb_att_error_B_rad_idx_1 = rtb_att_error_B_rad_idx_0 *
-    rtb_DiscreteTimeIntegrator1_a * rtb_Add3;
+  rtb_att_error_B_rad_idx_1 = rtb_att_error_B_rad_idx_0 * rtb_Subtract3 *
+    rtb_Add3;
 
   /* Trigonometry: '<S73>/Cos' incorporates:
    *  Inport: '<Root>/INS_Out'
    */
-  rtb_Sign1_f_idx_0 = arm_cos_f32(Controller_U.INS_Out.phi);
+  rtb_DiscreteTimeIntegrator_k = arm_cos_f32(Controller_U.INS_Out.phi);
 
   /* Product: '<S73>/Multiply1' */
-  rtb_Switch_mh_idx_1 = rtb_Sign1_f_idx_0 * rtb_Gain_idx_0;
+  rtb_Gain_kv = rtb_DiscreteTimeIntegrator_k * rtb_Gain_idx_1;
 
   /* Product: '<S73>/Multiply4' */
-  rtb_att_error_B_rad_idx_0 *= rtb_Gain_idx_0;
+  rtb_att_error_B_rad_idx_0 *= rtb_Gain_idx_1;
 
   /* Switch: '<S62>/Switch' incorporates:
    *  Constant: '<S74>/Constant'
@@ -1396,13 +1437,13 @@ void Controller_step(void)
     if ((Controller_U.FMS_Out.cmd_mask & 2) > 0) {
       rate_cmd_B_radPs[1] = Controller_U.FMS_Out.q_cmd;
     } else {
-      rate_cmd_B_radPs[1] = rtb_att_error_B_rad_idx_1 + rtb_Switch_mh_idx_1;
+      rate_cmd_B_radPs[1] = rtb_att_error_B_rad_idx_1 + rtb_Gain_kv;
     }
 
     if ((Controller_U.FMS_Out.cmd_mask & 4) > 0) {
       rate_cmd_B_radPs[2] = Controller_U.FMS_Out.r_cmd;
     } else {
-      rate_cmd_B_radPs[2] = rtb_Sign1_f_idx_0 * rtb_DiscreteTimeIntegrator1_a *
+      rate_cmd_B_radPs[2] = rtb_DiscreteTimeIntegrator_k * rtb_Subtract3 *
         rtb_Add3 - rtb_att_error_B_rad_idx_0;
     }
 
@@ -1420,8 +1461,8 @@ void Controller_step(void)
      */
     rate_cmd_B_radPs[0] = rtb_Switch_mh_idx_0 - arm_sin_f32
       (Controller_U.INS_Out.theta) * rtb_Add3;
-    rate_cmd_B_radPs[1] = rtb_Switch_mh_idx_1 + rtb_att_error_B_rad_idx_1;
-    rate_cmd_B_radPs[2] = rtb_Sign1_f_idx_0 * rtb_DiscreteTimeIntegrator1_a *
+    rate_cmd_B_radPs[1] = rtb_Gain_kv + rtb_att_error_B_rad_idx_1;
+    rate_cmd_B_radPs[2] = rtb_DiscreteTimeIntegrator_k * rtb_Subtract3 *
       rtb_Add3 - rtb_att_error_B_rad_idx_0;
   }
 
@@ -1558,26 +1599,26 @@ void Controller_step(void)
    *  DiscreteIntegrator: '<S72>/Discrete-Time Integrator1'
    *  Sum: '<S72>/Sum5'
    */
-  rtb_Gain_idx_0 = (Controller_DW.DiscreteTimeIntegrator5_DSTATE[0] -
-                    Controller_DW.DiscreteTimeIntegrator1_DSTATE[0]) *
+  rtb_DiscreteTimeIntegrator_k = (Controller_DW.DiscreteTimeIntegrator5_DSTATE[0]
+    - Controller_DW.DiscreteTimeIntegrator1_DSTATE[0]) * 188.49556F;
+  rtb_Gain_idx_1 = (Controller_DW.DiscreteTimeIntegrator5_DSTATE[1] -
+                    Controller_DW.DiscreteTimeIntegrator1_DSTATE[1]) *
     188.49556F;
-  rtb_Switch_mh_idx_0 = (Controller_DW.DiscreteTimeIntegrator5_DSTATE[1] -
-    Controller_DW.DiscreteTimeIntegrator1_DSTATE[1]) * 188.49556F;
-  rtb_DiscreteTimeIntegrator1_a = (Controller_DW.DiscreteTimeIntegrator5_DSTATE
-    [2] - Controller_DW.DiscreteTimeIntegrator1_DSTATE[2]) * 188.49556F;
+  rtb_Switch_mh_idx_0 = (Controller_DW.DiscreteTimeIntegrator5_DSTATE[2] -
+    Controller_DW.DiscreteTimeIntegrator1_DSTATE[2]) * 188.49556F;
 
   /* Switch: '<S72>/Switch' incorporates:
    *  Gain: '<S72>/Gain1'
    *  Inport: '<Root>/FMS_Out'
    */
   if (Controller_U.FMS_Out.reset > 0) {
+    rtb_Subtract3 = 0.0F;
     rtb_att_error_B_rad_idx_1 = 0.0F;
-    rtb_att_error_B_rad_idx_0 = 0.0F;
     rtb_Add3 = 0.0F;
   } else {
-    rtb_att_error_B_rad_idx_1 = rtb_Gain_idx_0;
-    rtb_att_error_B_rad_idx_0 = rtb_Switch_mh_idx_0;
-    rtb_Add3 = rtb_DiscreteTimeIntegrator1_a;
+    rtb_Subtract3 = rtb_DiscreteTimeIntegrator_k;
+    rtb_att_error_B_rad_idx_1 = rtb_Gain_idx_1;
+    rtb_Add3 = rtb_Switch_mh_idx_0;
   }
 
   /* End of Switch: '<S72>/Switch' */
@@ -1585,44 +1626,44 @@ void Controller_step(void)
   /* Product: '<S69>/Multiply' incorporates:
    *  Constant: '<S69>/gain1'
    */
-  rtb_Sign1_f_idx_0 = CONTROL_PARAM.MC_ROLLRATE_D * rtb_att_error_B_rad_idx_1;
+  rtb_Gain_kv = CONTROL_PARAM.MC_ROLLRATE_D * rtb_Subtract3;
 
   /* Saturate: '<S69>/Saturation' */
-  if (rtb_Sign1_f_idx_0 > CONTROL_PARAM.MC_RATE_D_MAX) {
-    rtb_Sign1_f_idx_0 = CONTROL_PARAM.MC_RATE_D_MAX;
+  if (rtb_Gain_kv > CONTROL_PARAM.MC_RATE_D_MAX) {
+    rtb_Gain_kv = CONTROL_PARAM.MC_RATE_D_MAX;
   } else {
-    if (rtb_Sign1_f_idx_0 < CONTROL_PARAM.MC_RATE_D_MIN) {
-      rtb_Sign1_f_idx_0 = CONTROL_PARAM.MC_RATE_D_MIN;
+    if (rtb_Gain_kv < CONTROL_PARAM.MC_RATE_D_MIN) {
+      rtb_Gain_kv = CONTROL_PARAM.MC_RATE_D_MIN;
     }
   }
 
   /* Product: '<S69>/Multiply' incorporates:
    *  Constant: '<S69>/gain2'
    */
-  rtb_att_error_B_rad_idx_1 = rtb_Sign1_f_idx_0;
-  rtb_Sign1_f_idx_0 = CONTROL_PARAM.MC_PITCHRATE_D * rtb_att_error_B_rad_idx_0;
+  rtb_Subtract3 = rtb_Gain_kv;
+  rtb_Gain_kv = CONTROL_PARAM.MC_PITCHRATE_D * rtb_att_error_B_rad_idx_1;
 
   /* Saturate: '<S69>/Saturation' */
-  if (rtb_Sign1_f_idx_0 > CONTROL_PARAM.MC_RATE_D_MAX) {
-    rtb_Sign1_f_idx_0 = CONTROL_PARAM.MC_RATE_D_MAX;
+  if (rtb_Gain_kv > CONTROL_PARAM.MC_RATE_D_MAX) {
+    rtb_Gain_kv = CONTROL_PARAM.MC_RATE_D_MAX;
   } else {
-    if (rtb_Sign1_f_idx_0 < CONTROL_PARAM.MC_RATE_D_MIN) {
-      rtb_Sign1_f_idx_0 = CONTROL_PARAM.MC_RATE_D_MIN;
+    if (rtb_Gain_kv < CONTROL_PARAM.MC_RATE_D_MIN) {
+      rtb_Gain_kv = CONTROL_PARAM.MC_RATE_D_MIN;
     }
   }
 
   /* Product: '<S69>/Multiply' incorporates:
    *  Constant: '<S69>/gain3'
    */
-  rtb_att_error_B_rad_idx_0 = rtb_Sign1_f_idx_0;
-  rtb_Sign1_f_idx_0 = CONTROL_PARAM.MC_YAWRATE_D * rtb_Add3;
+  rtb_att_error_B_rad_idx_1 = rtb_Gain_kv;
+  rtb_Gain_kv = CONTROL_PARAM.MC_YAWRATE_D * rtb_Add3;
 
   /* Saturate: '<S69>/Saturation' */
-  if (rtb_Sign1_f_idx_0 > CONTROL_PARAM.MC_RATE_D_MAX) {
-    rtb_Sign1_f_idx_0 = CONTROL_PARAM.MC_RATE_D_MAX;
+  if (rtb_Gain_kv > CONTROL_PARAM.MC_RATE_D_MAX) {
+    rtb_Gain_kv = CONTROL_PARAM.MC_RATE_D_MAX;
   } else {
-    if (rtb_Sign1_f_idx_0 < CONTROL_PARAM.MC_RATE_D_MIN) {
-      rtb_Sign1_f_idx_0 = CONTROL_PARAM.MC_RATE_D_MIN;
+    if (rtb_Gain_kv < CONTROL_PARAM.MC_RATE_D_MIN) {
+      rtb_Gain_kv = CONTROL_PARAM.MC_RATE_D_MIN;
     }
   }
 
@@ -1646,9 +1687,8 @@ void Controller_step(void)
    */
   rtb_Sum[0] = ((CONTROL_PARAM.MC_ROLLRATE_P *
                  Controller_DW.DiscreteTimeIntegrator5_DSTATE[0] +
-                 Controller_DW.DiscreteTimeIntegrator_DSTATE[0]) +
-                rtb_att_error_B_rad_idx_1) + 1.11111116F * rtb_Add3 *
-    CONTROL_PARAM.MC_ROLLRATE_FF;
+                 Controller_DW.DiscreteTimeIntegrator_DSTATE[0]) + rtb_Subtract3)
+    + 1.11111116F * rtb_Add3 * CONTROL_PARAM.MC_ROLLRATE_FF;
 
   /* DeadZone: '<S68>/Dead Zone' */
   if (rate_cmd_B_radPs[1] > 0.1F) {
@@ -1671,7 +1711,7 @@ void Controller_step(void)
   rtb_Sum[1] = ((CONTROL_PARAM.MC_PITCHRATE_P *
                  Controller_DW.DiscreteTimeIntegrator5_DSTATE[1] +
                  Controller_DW.DiscreteTimeIntegrator_DSTATE[1]) +
-                rtb_att_error_B_rad_idx_0) + 1.11111116F * rtb_Add3 *
+                rtb_att_error_B_rad_idx_1) + 1.11111116F * rtb_Add3 *
     CONTROL_PARAM.MC_PITCHRATE_FF;
 
   /* DeadZone: '<S68>/Dead Zone' */
@@ -1694,9 +1734,8 @@ void Controller_step(void)
    */
   rtb_Sum[2] = ((CONTROL_PARAM.MC_YAWRATE_P *
                  Controller_DW.DiscreteTimeIntegrator5_DSTATE[2] +
-                 Controller_DW.DiscreteTimeIntegrator_DSTATE[2]) +
-                rtb_Sign1_f_idx_0) + 1.11111116F * rtb_Add3 *
-    CONTROL_PARAM.MC_YAWRATE_FF;
+                 Controller_DW.DiscreteTimeIntegrator_DSTATE[2]) + rtb_Gain_kv)
+    + 1.11111116F * rtb_Add3 * CONTROL_PARAM.MC_YAWRATE_FF;
 
   /* Outputs for Enabled SubSystem: '<S6>/Veloxity_Z_Controller' incorporates:
    *  EnablePort: '<S108>/Enable'
@@ -1728,16 +1767,16 @@ void Controller_step(void)
      *  Trigonometry: '<S112>/Cos'
      *  Trigonometry: '<S112>/Cos1'
      */
-    rtb_att_error_B_rad_idx_1 = arm_cos_f32(Controller_U.INS_Out.phi) *
-      arm_cos_f32(Controller_U.INS_Out.theta);
+    rtb_Subtract3 = arm_cos_f32(Controller_U.INS_Out.phi) * arm_cos_f32
+      (Controller_U.INS_Out.theta);
 
     /* Saturate: '<S112>/Saturation1' */
-    if (rtb_att_error_B_rad_idx_1 > 1.0F) {
-      rtb_Sign1_f_idx_0 = 1.0F;
-    } else if (rtb_att_error_B_rad_idx_1 < 0.5F) {
-      rtb_Sign1_f_idx_0 = 0.5F;
+    if (rtb_Subtract3 > 1.0F) {
+      rtb_att_error_B_rad_idx_1 = 1.0F;
+    } else if (rtb_Subtract3 < 0.5F) {
+      rtb_att_error_B_rad_idx_1 = 0.5F;
     } else {
-      rtb_Sign1_f_idx_0 = rtb_att_error_B_rad_idx_1;
+      rtb_att_error_B_rad_idx_1 = rtb_Subtract3;
     }
 
     /* End of Saturate: '<S112>/Saturation1' */
@@ -1771,7 +1810,7 @@ void Controller_step(void)
     /* Gain: '<S113>/Gain' incorporates:
      *  Sum: '<S113>/Sum1'
      */
-    rtb_Switch_mh_idx_1 = -(w_cmd_C_mPs - w_est_C_mPs);
+    rtb_Gain_kv = -(w_cmd_C_mPs - w_est_C_mPs);
 
     /* Switch: '<S120>/Switch' incorporates:
      *  Constant: '<S118>/Constant'
@@ -1834,20 +1873,19 @@ void Controller_step(void)
 
     /* DiscreteIntegrator: '<S122>/Discrete-Time Integrator1' */
     if (Controller_DW.DiscreteTimeIntegrator1_IC_LO_f != 0) {
-      Controller_DW.DiscreteTimeIntegrator1_DSTAT_a = rtb_Switch_mh_idx_1;
+      Controller_DW.DiscreteTimeIntegrator1_DSTAT_a = rtb_Gain_kv;
     }
 
     if ((Controller_U.FMS_Out.reset != 0) ||
         (Controller_DW.DiscreteTimeIntegrator1_PrevR_a != 0)) {
-      Controller_DW.DiscreteTimeIntegrator1_DSTAT_a = rtb_Switch_mh_idx_1;
+      Controller_DW.DiscreteTimeIntegrator1_DSTAT_a = rtb_Gain_kv;
     }
 
     /* Gain: '<S122>/Gain' incorporates:
      *  DiscreteIntegrator: '<S122>/Discrete-Time Integrator1'
      *  Sum: '<S122>/Sum5'
      */
-    rtb_Gain_j_idx_1 = (rtb_Switch_mh_idx_1 -
-                        Controller_DW.DiscreteTimeIntegrator1_DSTAT_a) *
+    rtb_Gain_ja = (rtb_Gain_kv - Controller_DW.DiscreteTimeIntegrator1_DSTAT_a) *
       62.831852F;
 
     /* Switch: '<S122>/Switch' incorporates:
@@ -1856,7 +1894,7 @@ void Controller_step(void)
     if (Controller_U.FMS_Out.reset > 0) {
       rtb_Add3 = 0.0F;
     } else {
-      rtb_Add3 = rtb_Gain_j_idx_1;
+      rtb_Add3 = rtb_Gain_ja;
     }
 
     /* End of Switch: '<S122>/Switch' */
@@ -1878,14 +1916,14 @@ void Controller_step(void)
     /* End of Saturate: '<S119>/Saturation' */
 
     /* Gain: '<S112>/Gain' */
-    rtb_att_error_B_rad_idx_1 *= 2.0F;
+    rtb_Subtract3 *= 2.0F;
 
     /* Saturate: '<S112>/Saturation' */
-    if (rtb_att_error_B_rad_idx_1 > 1.0F) {
-      rtb_att_error_B_rad_idx_1 = 1.0F;
+    if (rtb_Subtract3 > 1.0F) {
+      rtb_Subtract3 = 1.0F;
     } else {
-      if (rtb_att_error_B_rad_idx_1 < 0.0F) {
-        rtb_att_error_B_rad_idx_1 = 0.0F;
+      if (rtb_Subtract3 < 0.0F) {
+        rtb_Subtract3 = 0.0F;
       }
     }
 
@@ -1901,10 +1939,9 @@ void Controller_step(void)
      *  Product: '<S121>/Multiply'
      *  Sum: '<S114>/Add'
      */
-    Controller_B.Saturation = ((CONTROL_PARAM.MC_VEL_Z_P * rtb_Switch_mh_idx_1 +
+    Controller_B.Saturation = ((CONTROL_PARAM.MC_VEL_Z_P * rtb_Gain_kv +
       Controller_DW.DiscreteTimeIntegrator_DSTATE_f) + rtb_Add3) * (1.0F /
-      rtb_Sign1_f_idx_0) * rtb_att_error_B_rad_idx_1 +
-      CONTROL_PARAM.MC_HOVER_THRO;
+      rtb_att_error_B_rad_idx_1) * rtb_Subtract3 + CONTROL_PARAM.MC_HOVER_THRO;
 
     /* Saturate: '<S108>/Saturation' */
     if (Controller_B.Saturation > 0.7F) {
@@ -1928,16 +1965,15 @@ void Controller_step(void)
     /* Sum: '<S117>/Add' incorporates:
      *  Sum: '<S116>/Subtract'
      */
-    rtb_att_error_B_rad_idx_1 = (w_cmd_C_mPs - Controller_U.FMS_Out.w_cmd) +
-      rtb_Add3;
+    rtb_Subtract3 = (w_cmd_C_mPs - Controller_U.FMS_Out.w_cmd) + rtb_Add3;
 
     /* Signum: '<S117>/Sign' */
-    if (rtb_att_error_B_rad_idx_1 < 0.0F) {
-      rtb_att_error_B_rad_idx_0 = -1.0F;
-    } else if (rtb_att_error_B_rad_idx_1 > 0.0F) {
-      rtb_att_error_B_rad_idx_0 = 1.0F;
+    if (rtb_Subtract3 < 0.0F) {
+      rtb_att_error_B_rad_idx_1 = -1.0F;
+    } else if (rtb_Subtract3 > 0.0F) {
+      rtb_att_error_B_rad_idx_1 = 1.0F;
     } else {
-      rtb_att_error_B_rad_idx_0 = rtb_att_error_B_rad_idx_1;
+      rtb_att_error_B_rad_idx_1 = rtb_Subtract3;
     }
 
     /* End of Signum: '<S117>/Sign' */
@@ -1952,19 +1988,19 @@ void Controller_step(void)
      *  Sum: '<S117>/Add1'
      *  Sum: '<S117>/Subtract'
      */
-    rtb_att_error_B_rad_idx_0 = (sqrtf((8.0F * fabsf(rtb_att_error_B_rad_idx_1)
-      + Controller_ConstB.d) * Controller_ConstB.d) - Controller_ConstB.d) *
-      0.5F * rtb_att_error_B_rad_idx_0 + rtb_Add3;
+    rtb_att_error_B_rad_idx_0 = (sqrtf((8.0F * fabsf(rtb_Subtract3) +
+      Controller_ConstB.d) * Controller_ConstB.d) - Controller_ConstB.d) * 0.5F *
+      rtb_att_error_B_rad_idx_1 + rtb_Add3;
 
     /* Sum: '<S117>/Add4' */
-    rtb_Sign1_f_idx_0 = (rtb_att_error_B_rad_idx_1 - rtb_att_error_B_rad_idx_0)
-      + rtb_Add3;
+    rtb_att_error_B_rad_idx_1 = (rtb_Subtract3 - rtb_att_error_B_rad_idx_0) +
+      rtb_Add3;
 
     /* Sum: '<S117>/Add3' */
-    rtb_Add3 = rtb_att_error_B_rad_idx_1 + Controller_ConstB.d;
+    rtb_Add3 = rtb_Subtract3 + Controller_ConstB.d;
 
     /* Sum: '<S117>/Subtract1' */
-    rtb_att_error_B_rad_idx_1 -= Controller_ConstB.d;
+    rtb_Subtract3 -= Controller_ConstB.d;
 
     /* Signum: '<S117>/Sign1' */
     if (rtb_Add3 < 0.0F) {
@@ -1978,11 +2014,11 @@ void Controller_step(void)
     /* End of Signum: '<S117>/Sign1' */
 
     /* Signum: '<S117>/Sign2' */
-    if (rtb_att_error_B_rad_idx_1 < 0.0F) {
-      rtb_att_error_B_rad_idx_1 = -1.0F;
+    if (rtb_Subtract3 < 0.0F) {
+      rtb_Subtract3 = -1.0F;
     } else {
-      if (rtb_att_error_B_rad_idx_1 > 0.0F) {
-        rtb_att_error_B_rad_idx_1 = 1.0F;
+      if (rtb_Subtract3 > 0.0F) {
+        rtb_Subtract3 = 1.0F;
       }
     }
 
@@ -1993,8 +2029,8 @@ void Controller_step(void)
      *  Product: '<S117>/Multiply4'
      *  Sum: '<S117>/Subtract2'
      */
-    rtb_att_error_B_rad_idx_0 += (rtb_Add3 - rtb_att_error_B_rad_idx_1) * 0.5F *
-      rtb_Sign1_f_idx_0;
+    rtb_att_error_B_rad_idx_0 += (rtb_Add3 - rtb_Subtract3) * 0.5F *
+      rtb_att_error_B_rad_idx_1;
 
     /* Update for DiscreteIntegrator: '<S116>/Integrator1' incorporates:
      *  DiscreteIntegrator: '<S116>/Integrator'
@@ -2009,7 +2045,7 @@ void Controller_step(void)
      */
     Controller_DW.DiscreteTimeIntegrator_IC_LOADI = 0U;
     Controller_DW.DiscreteTimeIntegrator_DSTATE_f += CONTROL_PARAM.MC_VEL_Z_I *
-      rtb_Switch_mh_idx_1 * 0.002F;
+      rtb_Gain_kv * 0.002F;
     if (Controller_DW.DiscreteTimeIntegrator_DSTATE_f >=
         CONTROL_PARAM.MC_VEL_Z_I_MAX) {
       Controller_DW.DiscreteTimeIntegrator_DSTATE_f =
@@ -2031,7 +2067,7 @@ void Controller_step(void)
      *  Inport: '<Root>/FMS_Out'
      */
     Controller_DW.DiscreteTimeIntegrator1_IC_LO_f = 0U;
-    Controller_DW.DiscreteTimeIntegrator1_DSTAT_a += 0.002F * rtb_Gain_j_idx_1;
+    Controller_DW.DiscreteTimeIntegrator1_DSTAT_a += 0.002F * rtb_Gain_ja;
     Controller_DW.DiscreteTimeIntegrator1_PrevR_a = (int8_T)
       (Controller_U.FMS_Out.reset > 0);
 
@@ -2039,20 +2075,20 @@ void Controller_step(void)
      *  Signum: '<S117>/Sign5'
      */
     if (rtb_att_error_B_rad_idx_0 < 0.0F) {
-      rtb_Sign1_f_idx_0 = -1.0F;
+      rtb_att_error_B_rad_idx_1 = -1.0F;
 
       /* Signum: '<S117>/Sign5' */
-      rtb_Switch_mh_idx_1 = -1.0F;
+      rtb_Gain_ja = -1.0F;
     } else if (rtb_att_error_B_rad_idx_0 > 0.0F) {
-      rtb_Sign1_f_idx_0 = 1.0F;
+      rtb_att_error_B_rad_idx_1 = 1.0F;
 
       /* Signum: '<S117>/Sign5' */
-      rtb_Switch_mh_idx_1 = 1.0F;
+      rtb_Gain_ja = 1.0F;
     } else {
-      rtb_Sign1_f_idx_0 = rtb_att_error_B_rad_idx_0;
+      rtb_att_error_B_rad_idx_1 = rtb_att_error_B_rad_idx_0;
 
       /* Signum: '<S117>/Sign5' */
-      rtb_Switch_mh_idx_1 = rtb_att_error_B_rad_idx_0;
+      rtb_Gain_ja = rtb_att_error_B_rad_idx_0;
     }
 
     /* End of Signum: '<S117>/Sign6' */
@@ -2061,7 +2097,7 @@ void Controller_step(void)
     rtb_Add3 = rtb_att_error_B_rad_idx_0 + Controller_ConstB.d;
 
     /* Sum: '<S117>/Subtract3' */
-    rtb_att_error_B_rad_idx_1 = rtb_att_error_B_rad_idx_0 - Controller_ConstB.d;
+    rtb_Gain_kv = rtb_att_error_B_rad_idx_0 - Controller_ConstB.d;
 
     /* Signum: '<S117>/Sign3' */
     if (rtb_Add3 < 0.0F) {
@@ -2075,11 +2111,11 @@ void Controller_step(void)
     /* End of Signum: '<S117>/Sign3' */
 
     /* Signum: '<S117>/Sign4' */
-    if (rtb_att_error_B_rad_idx_1 < 0.0F) {
-      rtb_att_error_B_rad_idx_1 = -1.0F;
+    if (rtb_Gain_kv < 0.0F) {
+      rtb_Gain_kv = -1.0F;
     } else {
-      if (rtb_att_error_B_rad_idx_1 > 0.0F) {
-        rtb_att_error_B_rad_idx_1 = 1.0F;
+      if (rtb_Gain_kv > 0.0F) {
+        rtb_Gain_kv = 1.0F;
       }
     }
 
@@ -2096,9 +2132,8 @@ void Controller_step(void)
      *  Sum: '<S117>/Subtract6'
      */
     Controller_DW.Integrator_DSTATE += ((rtb_att_error_B_rad_idx_0 /
-      Controller_ConstB.d - rtb_Switch_mh_idx_1) * Controller_ConstB.Gain4 *
-      ((rtb_Add3 - rtb_att_error_B_rad_idx_1) * 0.5F) - rtb_Sign1_f_idx_0 *
-      78.448F) * 0.002F;
+      Controller_ConstB.d - rtb_Gain_ja) * Controller_ConstB.Gain4 * ((rtb_Add3
+      - rtb_Gain_kv) * 0.5F) - rtb_att_error_B_rad_idx_1 * 78.448F) * 0.002F;
   } else {
     if (Controller_DW.Veloxity_Z_Controller_MODE) {
       Controller_DW.Veloxity_Z_Controller_MODE = false;
@@ -2148,7 +2183,7 @@ void Controller_step(void)
 
   /* Output and update for atomic system: '<S4>/Coxial_Hexacopter_x' */
   {
-    real32_T b_max_b;
+    real32_T b_min_b;
     int32_T min_index_b;
     int32_T max_index_b;
     real32_T rtb_Saturation2;
@@ -2239,31 +2274,34 @@ void Controller_step(void)
      *  RelationalOperator: '<S18>/Relational Operator'
      *  RelationalOperator: '<S18>/Relational Operator1'
      */
-    if ((rtb_Multiply2_l > 0.9F) || (rtb_Saturation1_p_idx_1_b < 0.1F)) {
+    if ((rtb_Multiply2_l > CONTROL_PARAM.MC_OUT_MAX) ||
+        (rtb_Saturation1_p_idx_1_b < CONTROL_PARAM.MC_OUT_MIN)) {
       /* Switch: '<S18>/Switch1' incorporates:
        *  Gain: '<S18>/Gain'
        *  RelationalOperator: '<S18>/Relational Operator2'
        *  RelationalOperator: '<S18>/Relational Operator3'
        *  Sum: '<S18>/Add'
        *  Sum: '<S18>/Subtract'
+       *  Sum: '<S18>/Subtract1'
        *  Sum: '<S18>/Subtract2'
        *  Sum: '<S18>/Subtract3'
        *  Switch: '<S18>/Switch2'
        */
-      if (rtb_Multiply2_l - rtb_Saturation1_p_idx_1_b >
-          Controller_ConstB.Coxial_Hexacopter_x.Subtract1) {
-        rtb_Saturation1_p_idx_0_b = ((0.9F - rtb_Multiply2_l) + (0.1F -
-          rtb_Saturation1_p_idx_1_b)) * 0.5F;
-      } else if (rtb_Multiply2_l > 0.9F) {
+      if (rtb_Multiply2_l - rtb_Saturation1_p_idx_1_b > CONTROL_PARAM.MC_OUT_MAX
+          - CONTROL_PARAM.MC_OUT_MIN) {
+        rtb_Saturation1_p_idx_0_b = ((CONTROL_PARAM.MC_OUT_MAX - rtb_Multiply2_l)
+          + (CONTROL_PARAM.MC_OUT_MIN - rtb_Saturation1_p_idx_1_b)) * 0.5F;
+      } else if (rtb_Multiply2_l > CONTROL_PARAM.MC_OUT_MAX) {
         /* Switch: '<S18>/Switch2' incorporates:
          *  Sum: '<S18>/Subtract4'
          */
-        rtb_Saturation1_p_idx_0_b = 0.9F - rtb_Multiply2_l;
+        rtb_Saturation1_p_idx_0_b = CONTROL_PARAM.MC_OUT_MAX - rtb_Multiply2_l;
       } else {
         /* Switch: '<S18>/Switch2' incorporates:
          *  Sum: '<S18>/Subtract5'
          */
-        rtb_Saturation1_p_idx_0_b = 0.1F - rtb_Saturation1_p_idx_1_b;
+        rtb_Saturation1_p_idx_0_b = CONTROL_PARAM.MC_OUT_MIN -
+          rtb_Saturation1_p_idx_1_b;
       }
 
       /* End of Switch: '<S18>/Switch1' */
@@ -2287,7 +2325,7 @@ void Controller_step(void)
     /* Sum: '<S18>/Add3' incorporates:
      *  Sum: '<S15>/Sum1'
      */
-    b_max_b = rtb_Saturation1_p_idx_0_b + rtb_Saturation2;
+    b_min_b = rtb_Saturation1_p_idx_0_b + rtb_Saturation2;
 
     /* MinMax: '<S18>/Min' incorporates:
      *  Constant: '<S15>/Constant'
@@ -2304,9 +2342,10 @@ void Controller_step(void)
      *  Sum: '<S18>/Subtract8'
      *  Sum: '<S18>/Subtract9'
      */
-    rtb_Saturation2 = fminf((0.9F - b_max_b) / ((rtb_Multiply2_l +
-      rtb_Saturation1_p_idx_0_b) - b_max_b), 1.0F / (b_max_b -
-      (rtb_Saturation1_p_idx_1_b + rtb_Saturation1_p_idx_0_b)) * (b_max_b - 0.1F));
+    rtb_Saturation2 = fminf((CONTROL_PARAM.MC_OUT_MAX - b_min_b) /
+      ((rtb_Multiply2_l + rtb_Saturation1_p_idx_0_b) - b_min_b), 1.0F / (b_min_b
+      - (rtb_Saturation1_p_idx_1_b + rtb_Saturation1_p_idx_0_b)) * (b_min_b -
+      CONTROL_PARAM.MC_OUT_MIN));
 
     /* Saturate: '<S18>/Saturation1' */
     if (rtb_Saturation2 > 1.0F) {
@@ -2320,13 +2359,13 @@ void Controller_step(void)
     /* End of Saturate: '<S18>/Saturation1' */
 
     /* Sum: '<S15>/Sum1' */
-    rtb_Saturation1_p_idx_0_b = b_max_b;
+    rtb_Saturation1_p_idx_0_b = b_min_b;
 
     /* Saturate: '<S15>/Saturation3' */
-    if (b_max_b > 1.0F) {
+    if (b_min_b > 1.0F) {
       rtb_Saturation1_p_idx_0_b = 1.0F;
     } else {
-      if (b_max_b < 0.0F) {
+      if (b_min_b < 0.0F) {
         rtb_Saturation1_p_idx_0_b = 0.0F;
       }
     }
@@ -2334,8 +2373,8 @@ void Controller_step(void)
     /* End of Saturate: '<S15>/Saturation3' */
 
     /* MATLAB Function: '<S16>/R_Remix' */
-    rtb_Saturation1_p_idx_1_b = 100.0F;
-    b_max_b = -100.0F;
+    b_min_b = 100.0F;
+    rtb_Saturation1_p_idx_1_b = -100.0F;
     min_index_b = 0;
     max_index_b = 0;
     for (k_b = 0; k_b < 12; k_b++) {
@@ -2363,13 +2402,13 @@ void Controller_step(void)
         rtb_Saturation1_p_idx_2_b;
 
       /* MATLAB Function: '<S16>/R_Remix' */
-      if (rtb_Multiply2_l < rtb_Saturation1_p_idx_1_b) {
-        rtb_Saturation1_p_idx_1_b = rtb_Multiply2_l;
+      if (rtb_Multiply2_l < b_min_b) {
+        b_min_b = rtb_Multiply2_l;
         min_index_b = k_b + 1;
       }
 
-      if (rtb_Multiply2_l > b_max_b) {
-        b_max_b = rtb_Multiply2_l;
+      if (rtb_Multiply2_l > rtb_Saturation1_p_idx_1_b) {
+        rtb_Saturation1_p_idx_1_b = rtb_Multiply2_l;
         max_index_b = k_b + 1;
       }
 
@@ -2383,12 +2422,14 @@ void Controller_step(void)
      *  Constant: '<S16>/Constant'
      *  Constant: '<S16>/Constant1'
      */
-    if ((b_max_b > 0.9F) || (rtb_Saturation1_p_idx_1_b < 0.1F)) {
-      if (b_max_b - 0.9F > 0.1F - rtb_Saturation1_p_idx_1_b) {
-        rtb_Saturation1_p_idx_2_b = 0.9F - b_max_b;
+    if ((rtb_Saturation1_p_idx_1_b > CONTROL_PARAM.MC_OUT_MAX) || (b_min_b <
+         CONTROL_PARAM.MC_OUT_MIN)) {
+      rtb_Saturation1_p_idx_2_b = CONTROL_PARAM.MC_OUT_MIN - b_min_b;
+      if (rtb_Saturation1_p_idx_1_b - CONTROL_PARAM.MC_OUT_MAX >
+          rtb_Saturation1_p_idx_2_b) {
+        rtb_Saturation1_p_idx_2_b = CONTROL_PARAM.MC_OUT_MAX -
+          rtb_Saturation1_p_idx_1_b;
         min_index_b = max_index_b;
-      } else {
-        rtb_Saturation1_p_idx_2_b = 0.1F - rtb_Saturation1_p_idx_1_b;
       }
 
       rtb_Saturation1_p_idx_0_b =
@@ -2574,31 +2615,35 @@ void Controller_step(void)
      *  RelationalOperator: '<S23>/Relational Operator'
      *  RelationalOperator: '<S23>/Relational Operator1'
      */
-    if ((rtb_Saturation1_pz_idx_1_n > 0.9F) || (rtb_Multiply2_h < 0.1F)) {
+    if ((rtb_Saturation1_pz_idx_1_n > CONTROL_PARAM.MC_OUT_MAX) ||
+        (rtb_Multiply2_h < CONTROL_PARAM.MC_OUT_MIN)) {
       /* Switch: '<S23>/Switch1' incorporates:
        *  Gain: '<S23>/Gain'
        *  RelationalOperator: '<S23>/Relational Operator2'
        *  RelationalOperator: '<S23>/Relational Operator3'
        *  Sum: '<S23>/Add'
        *  Sum: '<S23>/Subtract'
+       *  Sum: '<S23>/Subtract1'
        *  Sum: '<S23>/Subtract2'
        *  Sum: '<S23>/Subtract3'
        *  Switch: '<S23>/Switch2'
        */
       if (rtb_Saturation1_pz_idx_1_n - rtb_Multiply2_h >
-          Controller_ConstB.Coxial_Quadcopter_x.Subtract1) {
-        rtb_Saturation1_pz_idx_0_n = ((0.9F - rtb_Saturation1_pz_idx_1_n) +
-          (0.1F - rtb_Multiply2_h)) * 0.5F;
-      } else if (rtb_Saturation1_pz_idx_1_n > 0.9F) {
+          CONTROL_PARAM.MC_OUT_MAX - CONTROL_PARAM.MC_OUT_MIN) {
+        rtb_Saturation1_pz_idx_0_n = ((CONTROL_PARAM.MC_OUT_MAX -
+          rtb_Saturation1_pz_idx_1_n) + (CONTROL_PARAM.MC_OUT_MIN -
+          rtb_Multiply2_h)) * 0.5F;
+      } else if (rtb_Saturation1_pz_idx_1_n > CONTROL_PARAM.MC_OUT_MAX) {
         /* Switch: '<S23>/Switch2' incorporates:
          *  Sum: '<S23>/Subtract4'
          */
-        rtb_Saturation1_pz_idx_0_n = 0.9F - rtb_Saturation1_pz_idx_1_n;
+        rtb_Saturation1_pz_idx_0_n = CONTROL_PARAM.MC_OUT_MAX -
+          rtb_Saturation1_pz_idx_1_n;
       } else {
         /* Switch: '<S23>/Switch2' incorporates:
          *  Sum: '<S23>/Subtract5'
          */
-        rtb_Saturation1_pz_idx_0_n = 0.1F - rtb_Multiply2_h;
+        rtb_Saturation1_pz_idx_0_n = CONTROL_PARAM.MC_OUT_MIN - rtb_Multiply2_h;
       }
 
       /* End of Switch: '<S23>/Switch1' */
@@ -2639,10 +2684,11 @@ void Controller_step(void)
      *  Sum: '<S23>/Subtract8'
      *  Sum: '<S23>/Subtract9'
      */
-    rtb_Saturation1_pz_idx_1_n = fminf((0.9F - rtb_Saturation2_j) /
-      ((rtb_Saturation1_pz_idx_1_n + rtb_Saturation1_pz_idx_0_n) -
-       rtb_Saturation2_j), 1.0F / (rtb_Saturation2_j - (rtb_Multiply2_h +
-      rtb_Saturation1_pz_idx_0_n)) * (rtb_Saturation2_j - 0.1F));
+    rtb_Saturation1_pz_idx_1_n = fminf((CONTROL_PARAM.MC_OUT_MAX -
+      rtb_Saturation2_j) / ((rtb_Saturation1_pz_idx_1_n +
+      rtb_Saturation1_pz_idx_0_n) - rtb_Saturation2_j), 1.0F /
+      (rtb_Saturation2_j - (rtb_Multiply2_h + rtb_Saturation1_pz_idx_0_n)) *
+      (rtb_Saturation2_j - CONTROL_PARAM.MC_OUT_MIN));
 
     /* Saturate: '<S23>/Saturation1' */
     if (rtb_Saturation1_pz_idx_1_n > 1.0F) {
@@ -2699,7 +2745,7 @@ void Controller_step(void)
      *  Constant: '<S21>/Constant'
      *  Constant: '<S21>/Constant1'
      */
-    Controller_R_Remix(0.9F, 0.1F,
+    Controller_R_Remix(CONTROL_PARAM.MC_OUT_MAX, CONTROL_PARAM.MC_OUT_MIN,
                        Controller_ConstB.Coxial_Quadcopter_x.r_column,
                        rtb_Multiply2_h, rtb_floating_yaw_f);
 
@@ -2852,32 +2898,34 @@ void Controller_step(void)
      *  RelationalOperator: '<S28>/Relational Operator'
      *  RelationalOperator: '<S28>/Relational Operator1'
      */
-    if ((rtb_Saturation1_e_idx_0_i > 0.9F) || (rtb_Saturation1_e_idx_1_i < 0.1F))
-    {
+    if ((rtb_Saturation1_e_idx_0_i > CONTROL_PARAM.MC_OUT_MAX) ||
+        (rtb_Saturation1_e_idx_1_i < CONTROL_PARAM.MC_OUT_MIN)) {
       /* Switch: '<S28>/Switch1' incorporates:
        *  Gain: '<S28>/Gain'
        *  RelationalOperator: '<S28>/Relational Operator2'
        *  RelationalOperator: '<S28>/Relational Operator3'
        *  Sum: '<S28>/Add'
        *  Sum: '<S28>/Subtract'
+       *  Sum: '<S28>/Subtract1'
        *  Sum: '<S28>/Subtract2'
        *  Sum: '<S28>/Subtract3'
        *  Switch: '<S28>/Switch2'
        */
       if (rtb_Saturation1_e_idx_0_i - rtb_Saturation1_e_idx_1_i >
-          Controller_ConstB.Hexacopter_.Subtract1) {
-        rtb_Divide1_k = ((0.9F - rtb_Saturation1_e_idx_0_i) + (0.1F -
-          rtb_Saturation1_e_idx_1_i)) * 0.5F;
-      } else if (rtb_Saturation1_e_idx_0_i > 0.9F) {
+          CONTROL_PARAM.MC_OUT_MAX - CONTROL_PARAM.MC_OUT_MIN) {
+        rtb_Divide1_k = ((CONTROL_PARAM.MC_OUT_MAX - rtb_Saturation1_e_idx_0_i)
+                         + (CONTROL_PARAM.MC_OUT_MIN - rtb_Saturation1_e_idx_1_i))
+          * 0.5F;
+      } else if (rtb_Saturation1_e_idx_0_i > CONTROL_PARAM.MC_OUT_MAX) {
         /* Switch: '<S28>/Switch2' incorporates:
          *  Sum: '<S28>/Subtract4'
          */
-        rtb_Divide1_k = 0.9F - rtb_Saturation1_e_idx_0_i;
+        rtb_Divide1_k = CONTROL_PARAM.MC_OUT_MAX - rtb_Saturation1_e_idx_0_i;
       } else {
         /* Switch: '<S28>/Switch2' incorporates:
          *  Sum: '<S28>/Subtract5'
          */
-        rtb_Divide1_k = 0.1F - rtb_Saturation1_e_idx_1_i;
+        rtb_Divide1_k = CONTROL_PARAM.MC_OUT_MIN - rtb_Saturation1_e_idx_1_i;
       }
 
       /* End of Switch: '<S28>/Switch1' */
@@ -2930,9 +2978,10 @@ void Controller_step(void)
      *  Sum: '<S28>/Subtract8'
      *  Sum: '<S28>/Subtract9'
      */
-    rtb_Saturation1_e_idx_0_i = fminf((0.9F - u0_tmp_i) /
+    rtb_Saturation1_e_idx_0_i = fminf((CONTROL_PARAM.MC_OUT_MAX - u0_tmp_i) /
       ((rtb_Saturation1_e_idx_0_i + rtb_Divide1_k) - u0_tmp_i), 1.0F / (u0_tmp_i
-      - (rtb_Saturation1_e_idx_1_i + rtb_Divide1_k)) * (u0_tmp_i - 0.1F));
+      - (rtb_Saturation1_e_idx_1_i + rtb_Divide1_k)) * (u0_tmp_i -
+      CONTROL_PARAM.MC_OUT_MIN));
 
     /* Saturate: '<S28>/Saturation1' */
     if (rtb_Saturation1_e_idx_0_i > 1.0F) {
@@ -2975,7 +3024,8 @@ void Controller_step(void)
      *  Constant: '<S26>/Constant'
      *  Constant: '<S26>/Constant1'
      */
-    Controller_R_Remix_h(0.9F, 0.1F, Controller_ConstB.Hexacopter_.r_column,
+    Controller_R_Remix_h(CONTROL_PARAM.MC_OUT_MAX, CONTROL_PARAM.MC_OUT_MIN,
+                         Controller_ConstB.Hexacopter_.r_column,
                          rtb_Multiply2_a4, rtb_floating_yaw_i);
 
     /* MultiPortSwitch: '<S27>/Multiport Switch' incorporates:
@@ -3131,32 +3181,34 @@ void Controller_step(void)
      *  RelationalOperator: '<S33>/Relational Operator'
      *  RelationalOperator: '<S33>/Relational Operator1'
      */
-    if ((rtb_Saturation1_n_idx_0_j > 0.9F) || (rtb_Saturation1_n_idx_1_j < 0.1F))
-    {
+    if ((rtb_Saturation1_n_idx_0_j > CONTROL_PARAM.MC_OUT_MAX) ||
+        (rtb_Saturation1_n_idx_1_j < CONTROL_PARAM.MC_OUT_MIN)) {
       /* Switch: '<S33>/Switch1' incorporates:
        *  Gain: '<S33>/Gain'
        *  RelationalOperator: '<S33>/Relational Operator2'
        *  RelationalOperator: '<S33>/Relational Operator3'
        *  Sum: '<S33>/Add'
        *  Sum: '<S33>/Subtract'
+       *  Sum: '<S33>/Subtract1'
        *  Sum: '<S33>/Subtract2'
        *  Sum: '<S33>/Subtract3'
        *  Switch: '<S33>/Switch2'
        */
       if (rtb_Saturation1_n_idx_0_j - rtb_Saturation1_n_idx_1_j >
-          Controller_ConstB.Hexacopter_x.Subtract1) {
-        rtb_Divide1_c = ((0.9F - rtb_Saturation1_n_idx_0_j) + (0.1F -
-          rtb_Saturation1_n_idx_1_j)) * 0.5F;
-      } else if (rtb_Saturation1_n_idx_0_j > 0.9F) {
+          CONTROL_PARAM.MC_OUT_MAX - CONTROL_PARAM.MC_OUT_MIN) {
+        rtb_Divide1_c = ((CONTROL_PARAM.MC_OUT_MAX - rtb_Saturation1_n_idx_0_j)
+                         + (CONTROL_PARAM.MC_OUT_MIN - rtb_Saturation1_n_idx_1_j))
+          * 0.5F;
+      } else if (rtb_Saturation1_n_idx_0_j > CONTROL_PARAM.MC_OUT_MAX) {
         /* Switch: '<S33>/Switch2' incorporates:
          *  Sum: '<S33>/Subtract4'
          */
-        rtb_Divide1_c = 0.9F - rtb_Saturation1_n_idx_0_j;
+        rtb_Divide1_c = CONTROL_PARAM.MC_OUT_MAX - rtb_Saturation1_n_idx_0_j;
       } else {
         /* Switch: '<S33>/Switch2' incorporates:
          *  Sum: '<S33>/Subtract5'
          */
-        rtb_Divide1_c = 0.1F - rtb_Saturation1_n_idx_1_j;
+        rtb_Divide1_c = CONTROL_PARAM.MC_OUT_MIN - rtb_Saturation1_n_idx_1_j;
       }
 
       /* End of Switch: '<S33>/Switch1' */
@@ -3209,9 +3261,10 @@ void Controller_step(void)
      *  Sum: '<S33>/Subtract8'
      *  Sum: '<S33>/Subtract9'
      */
-    rtb_Saturation1_n_idx_0_j = fminf((0.9F - u0_tmp_j) /
+    rtb_Saturation1_n_idx_0_j = fminf((CONTROL_PARAM.MC_OUT_MAX - u0_tmp_j) /
       ((rtb_Saturation1_n_idx_0_j + rtb_Divide1_c) - u0_tmp_j), 1.0F / (u0_tmp_j
-      - (rtb_Saturation1_n_idx_1_j + rtb_Divide1_c)) * (u0_tmp_j - 0.1F));
+      - (rtb_Saturation1_n_idx_1_j + rtb_Divide1_c)) * (u0_tmp_j -
+      CONTROL_PARAM.MC_OUT_MIN));
 
     /* Saturate: '<S33>/Saturation1' */
     if (rtb_Saturation1_n_idx_0_j > 1.0F) {
@@ -3254,7 +3307,8 @@ void Controller_step(void)
      *  Constant: '<S31>/Constant'
      *  Constant: '<S31>/Constant1'
      */
-    Controller_R_Remix_h(0.9F, 0.1F, Controller_ConstB.Hexacopter_x.r_column,
+    Controller_R_Remix_h(CONTROL_PARAM.MC_OUT_MAX, CONTROL_PARAM.MC_OUT_MIN,
+                         Controller_ConstB.Hexacopter_x.r_column,
                          rtb_Multiply2_c, rtb_floating_yaw_o);
 
     /* MultiPortSwitch: '<S32>/Multiport Switch' incorporates:
@@ -3410,31 +3464,35 @@ void Controller_step(void)
      *  RelationalOperator: '<S38>/Relational Operator'
      *  RelationalOperator: '<S38>/Relational Operator1'
      */
-    if ((rtb_Saturation1_h_idx_1_i > 0.9F) || (rtb_Multiply2_d < 0.1F)) {
+    if ((rtb_Saturation1_h_idx_1_i > CONTROL_PARAM.MC_OUT_MAX) ||
+        (rtb_Multiply2_d < CONTROL_PARAM.MC_OUT_MIN)) {
       /* Switch: '<S38>/Switch1' incorporates:
        *  Gain: '<S38>/Gain'
        *  RelationalOperator: '<S38>/Relational Operator2'
        *  RelationalOperator: '<S38>/Relational Operator3'
        *  Sum: '<S38>/Add'
        *  Sum: '<S38>/Subtract'
+       *  Sum: '<S38>/Subtract1'
        *  Sum: '<S38>/Subtract2'
        *  Sum: '<S38>/Subtract3'
        *  Switch: '<S38>/Switch2'
        */
-      if (rtb_Saturation1_h_idx_1_i - rtb_Multiply2_d >
-          Controller_ConstB.Octocopter_.Subtract1) {
-        rtb_Saturation1_h_idx_0_i = ((0.9F - rtb_Saturation1_h_idx_1_i) + (0.1F
-          - rtb_Multiply2_d)) * 0.5F;
-      } else if (rtb_Saturation1_h_idx_1_i > 0.9F) {
+      if (rtb_Saturation1_h_idx_1_i - rtb_Multiply2_d > CONTROL_PARAM.MC_OUT_MAX
+          - CONTROL_PARAM.MC_OUT_MIN) {
+        rtb_Saturation1_h_idx_0_i = ((CONTROL_PARAM.MC_OUT_MAX -
+          rtb_Saturation1_h_idx_1_i) + (CONTROL_PARAM.MC_OUT_MIN -
+          rtb_Multiply2_d)) * 0.5F;
+      } else if (rtb_Saturation1_h_idx_1_i > CONTROL_PARAM.MC_OUT_MAX) {
         /* Switch: '<S38>/Switch2' incorporates:
          *  Sum: '<S38>/Subtract4'
          */
-        rtb_Saturation1_h_idx_0_i = 0.9F - rtb_Saturation1_h_idx_1_i;
+        rtb_Saturation1_h_idx_0_i = CONTROL_PARAM.MC_OUT_MAX -
+          rtb_Saturation1_h_idx_1_i;
       } else {
         /* Switch: '<S38>/Switch2' incorporates:
          *  Sum: '<S38>/Subtract5'
          */
-        rtb_Saturation1_h_idx_0_i = 0.1F - rtb_Multiply2_d;
+        rtb_Saturation1_h_idx_0_i = CONTROL_PARAM.MC_OUT_MIN - rtb_Multiply2_d;
       }
 
       /* End of Switch: '<S38>/Switch1' */
@@ -3475,10 +3533,11 @@ void Controller_step(void)
      *  Sum: '<S38>/Subtract8'
      *  Sum: '<S38>/Subtract9'
      */
-    rtb_Saturation1_h_idx_1_i = fminf((0.9F - rtb_Saturation2_g) /
-      ((rtb_Saturation1_h_idx_1_i + rtb_Saturation1_h_idx_0_i) -
-       rtb_Saturation2_g), 1.0F / (rtb_Saturation2_g - (rtb_Multiply2_d +
-      rtb_Saturation1_h_idx_0_i)) * (rtb_Saturation2_g - 0.1F));
+    rtb_Saturation1_h_idx_1_i = fminf((CONTROL_PARAM.MC_OUT_MAX -
+      rtb_Saturation2_g) / ((rtb_Saturation1_h_idx_1_i +
+      rtb_Saturation1_h_idx_0_i) - rtb_Saturation2_g), 1.0F / (rtb_Saturation2_g
+      - (rtb_Multiply2_d + rtb_Saturation1_h_idx_0_i)) * (rtb_Saturation2_g -
+      CONTROL_PARAM.MC_OUT_MIN));
 
     /* Saturate: '<S38>/Saturation1' */
     if (rtb_Saturation1_h_idx_1_i > 1.0F) {
@@ -3535,8 +3594,9 @@ void Controller_step(void)
      *  Constant: '<S36>/Constant'
      *  Constant: '<S36>/Constant1'
      */
-    Controller_R_Remix(0.9F, 0.1F, Controller_ConstB.Octocopter_.r_column,
-                       rtb_Multiply2_d, rtb_floating_yaw_m);
+    Controller_R_Remix(CONTROL_PARAM.MC_OUT_MAX, CONTROL_PARAM.MC_OUT_MIN,
+                       Controller_ConstB.Octocopter_.r_column, rtb_Multiply2_d,
+                       rtb_floating_yaw_m);
 
     /* MultiPortSwitch: '<S37>/Multiport Switch' incorporates:
      *  Constant: '<S37>/Constant2'
@@ -3688,31 +3748,35 @@ void Controller_step(void)
      *  RelationalOperator: '<S43>/Relational Operator'
      *  RelationalOperator: '<S43>/Relational Operator1'
      */
-    if ((rtb_Saturation1_ps_idx_1_l > 0.9F) || (rtb_Multiply2_m < 0.1F)) {
+    if ((rtb_Saturation1_ps_idx_1_l > CONTROL_PARAM.MC_OUT_MAX) ||
+        (rtb_Multiply2_m < CONTROL_PARAM.MC_OUT_MIN)) {
       /* Switch: '<S43>/Switch1' incorporates:
        *  Gain: '<S43>/Gain'
        *  RelationalOperator: '<S43>/Relational Operator2'
        *  RelationalOperator: '<S43>/Relational Operator3'
        *  Sum: '<S43>/Add'
        *  Sum: '<S43>/Subtract'
+       *  Sum: '<S43>/Subtract1'
        *  Sum: '<S43>/Subtract2'
        *  Sum: '<S43>/Subtract3'
        *  Switch: '<S43>/Switch2'
        */
       if (rtb_Saturation1_ps_idx_1_l - rtb_Multiply2_m >
-          Controller_ConstB.Octocopter_x.Subtract1) {
-        rtb_Saturation1_ps_idx_0_l = ((0.9F - rtb_Saturation1_ps_idx_1_l) +
-          (0.1F - rtb_Multiply2_m)) * 0.5F;
-      } else if (rtb_Saturation1_ps_idx_1_l > 0.9F) {
+          CONTROL_PARAM.MC_OUT_MAX - CONTROL_PARAM.MC_OUT_MIN) {
+        rtb_Saturation1_ps_idx_0_l = ((CONTROL_PARAM.MC_OUT_MAX -
+          rtb_Saturation1_ps_idx_1_l) + (CONTROL_PARAM.MC_OUT_MIN -
+          rtb_Multiply2_m)) * 0.5F;
+      } else if (rtb_Saturation1_ps_idx_1_l > CONTROL_PARAM.MC_OUT_MAX) {
         /* Switch: '<S43>/Switch2' incorporates:
          *  Sum: '<S43>/Subtract4'
          */
-        rtb_Saturation1_ps_idx_0_l = 0.9F - rtb_Saturation1_ps_idx_1_l;
+        rtb_Saturation1_ps_idx_0_l = CONTROL_PARAM.MC_OUT_MAX -
+          rtb_Saturation1_ps_idx_1_l;
       } else {
         /* Switch: '<S43>/Switch2' incorporates:
          *  Sum: '<S43>/Subtract5'
          */
-        rtb_Saturation1_ps_idx_0_l = 0.1F - rtb_Multiply2_m;
+        rtb_Saturation1_ps_idx_0_l = CONTROL_PARAM.MC_OUT_MIN - rtb_Multiply2_m;
       }
 
       /* End of Switch: '<S43>/Switch1' */
@@ -3753,10 +3817,11 @@ void Controller_step(void)
      *  Sum: '<S43>/Subtract8'
      *  Sum: '<S43>/Subtract9'
      */
-    rtb_Saturation1_ps_idx_1_l = fminf((0.9F - rtb_Saturation2_i) /
-      ((rtb_Saturation1_ps_idx_1_l + rtb_Saturation1_ps_idx_0_l) -
-       rtb_Saturation2_i), 1.0F / (rtb_Saturation2_i - (rtb_Multiply2_m +
-      rtb_Saturation1_ps_idx_0_l)) * (rtb_Saturation2_i - 0.1F));
+    rtb_Saturation1_ps_idx_1_l = fminf((CONTROL_PARAM.MC_OUT_MAX -
+      rtb_Saturation2_i) / ((rtb_Saturation1_ps_idx_1_l +
+      rtb_Saturation1_ps_idx_0_l) - rtb_Saturation2_i), 1.0F /
+      (rtb_Saturation2_i - (rtb_Multiply2_m + rtb_Saturation1_ps_idx_0_l)) *
+      (rtb_Saturation2_i - CONTROL_PARAM.MC_OUT_MIN));
 
     /* Saturate: '<S43>/Saturation1' */
     if (rtb_Saturation1_ps_idx_1_l > 1.0F) {
@@ -3813,8 +3878,9 @@ void Controller_step(void)
      *  Constant: '<S41>/Constant'
      *  Constant: '<S41>/Constant1'
      */
-    Controller_R_Remix(0.9F, 0.1F, Controller_ConstB.Octocopter_x.r_column,
-                       rtb_Multiply2_m, rtb_floating_yaw_h);
+    Controller_R_Remix(CONTROL_PARAM.MC_OUT_MAX, CONTROL_PARAM.MC_OUT_MIN,
+                       Controller_ConstB.Octocopter_x.r_column, rtb_Multiply2_m,
+                       rtb_floating_yaw_h);
 
     /* MultiPortSwitch: '<S42>/Multiport Switch' incorporates:
      *  Constant: '<S42>/Constant2'
@@ -3956,32 +4022,34 @@ void Controller_step(void)
      *  RelationalOperator: '<S48>/Relational Operator'
      *  RelationalOperator: '<S48>/Relational Operator1'
      */
-    if ((rtb_Saturation1_au_idx_0_m > 0.9F) || (rtb_Saturation1_au_idx_1_m <
-         0.1F)) {
+    if ((rtb_Saturation1_au_idx_0_m > CONTROL_PARAM.MC_OUT_MAX) ||
+        (rtb_Saturation1_au_idx_1_m < CONTROL_PARAM.MC_OUT_MIN)) {
       /* Switch: '<S48>/Switch1' incorporates:
        *  Gain: '<S48>/Gain'
        *  RelationalOperator: '<S48>/Relational Operator2'
        *  RelationalOperator: '<S48>/Relational Operator3'
        *  Sum: '<S48>/Add'
        *  Sum: '<S48>/Subtract'
+       *  Sum: '<S48>/Subtract1'
        *  Sum: '<S48>/Subtract2'
        *  Sum: '<S48>/Subtract3'
        *  Switch: '<S48>/Switch2'
        */
       if (rtb_Saturation1_au_idx_0_m - rtb_Saturation1_au_idx_1_m >
-          Controller_ConstB.Quadcopter_.Subtract1) {
-        rtb_Divide1_f = ((0.9F - rtb_Saturation1_au_idx_0_m) + (0.1F -
-          rtb_Saturation1_au_idx_1_m)) * 0.5F;
-      } else if (rtb_Saturation1_au_idx_0_m > 0.9F) {
+          CONTROL_PARAM.MC_OUT_MAX - CONTROL_PARAM.MC_OUT_MIN) {
+        rtb_Divide1_f = ((CONTROL_PARAM.MC_OUT_MAX - rtb_Saturation1_au_idx_0_m)
+                         + (CONTROL_PARAM.MC_OUT_MIN -
+                            rtb_Saturation1_au_idx_1_m)) * 0.5F;
+      } else if (rtb_Saturation1_au_idx_0_m > CONTROL_PARAM.MC_OUT_MAX) {
         /* Switch: '<S48>/Switch2' incorporates:
          *  Sum: '<S48>/Subtract4'
          */
-        rtb_Divide1_f = 0.9F - rtb_Saturation1_au_idx_0_m;
+        rtb_Divide1_f = CONTROL_PARAM.MC_OUT_MAX - rtb_Saturation1_au_idx_0_m;
       } else {
         /* Switch: '<S48>/Switch2' incorporates:
          *  Sum: '<S48>/Subtract5'
          */
-        rtb_Divide1_f = 0.1F - rtb_Saturation1_au_idx_1_m;
+        rtb_Divide1_f = CONTROL_PARAM.MC_OUT_MIN - rtb_Saturation1_au_idx_1_m;
       }
 
       /* End of Switch: '<S48>/Switch1' */
@@ -4034,10 +4102,10 @@ void Controller_step(void)
      *  Sum: '<S48>/Subtract8'
      *  Sum: '<S48>/Subtract9'
      */
-    rtb_Saturation1_au_idx_1_m = fminf((0.9F - u0_tmp_m) /
+    rtb_Saturation1_au_idx_1_m = fminf((CONTROL_PARAM.MC_OUT_MAX - u0_tmp_m) /
       ((rtb_Saturation1_au_idx_0_m + rtb_Divide1_f) - u0_tmp_m), 1.0F /
       (u0_tmp_m - (rtb_Saturation1_au_idx_1_m + rtb_Divide1_f)) * (u0_tmp_m -
-      0.1F));
+      CONTROL_PARAM.MC_OUT_MIN));
 
     /* Saturate: '<S48>/Saturation1' */
     if (rtb_Saturation1_au_idx_1_m > 1.0F) {
@@ -4151,8 +4219,9 @@ void Controller_step(void)
      *  Constant: '<S46>/Constant'
      *  Constant: '<S46>/Constant1'
      */
-    Controller_R_Remix_k(0.9F, 0.1F, Controller_ConstB.Quadcopter_.r_column,
-                         rtb_Multiply2_j, rtb_floating_yaw_fy);
+    Controller_R_Remix_k(CONTROL_PARAM.MC_OUT_MAX, CONTROL_PARAM.MC_OUT_MIN,
+                         Controller_ConstB.Quadcopter_.r_column, rtb_Multiply2_j,
+                         rtb_floating_yaw_fy);
 
     /* MultiPortSwitch: '<S47>/Multiport Switch' incorporates:
      *  Inport: '<Root>/FMS_Out'
@@ -4731,11 +4800,11 @@ void Controller_step(void)
    *  Constant: '<S70>/gain3'
    *  DiscreteIntegrator: '<S67>/Discrete-Time Integrator5'
    */
-  rtb_Add3 = CONTROL_PARAM.MC_ROLLRATE_I *
+  rtb_Subtract3 = CONTROL_PARAM.MC_ROLLRATE_I *
     Controller_DW.DiscreteTimeIntegrator5_DSTATE[0];
-  rtb_att_error_B_rad_idx_1 = CONTROL_PARAM.MC_PITCHRATE_I *
+  rtb_Add3 = CONTROL_PARAM.MC_PITCHRATE_I *
     Controller_DW.DiscreteTimeIntegrator5_DSTATE[1];
-  rtb_att_error_B_rad_idx_0 = CONTROL_PARAM.MC_YAWRATE_I *
+  rtb_att_error_B_rad_idx_1 = CONTROL_PARAM.MC_YAWRATE_I *
     Controller_DW.DiscreteTimeIntegrator5_DSTATE[2];
 
   /* Outport: '<Root>/Control_Out' incorporates:
@@ -4771,7 +4840,7 @@ void Controller_step(void)
      Controller_DW.DiscreteTimeIntegrator5_DSTATE[0]) * 188.49556F * 0.002F;
 
   /* Update for DiscreteIntegrator: '<S70>/Discrete-Time Integrator' */
-  Controller_DW.DiscreteTimeIntegrator_DSTATE[0] += 0.002F * rtb_Add3;
+  Controller_DW.DiscreteTimeIntegrator_DSTATE[0] += 0.002F * rtb_Subtract3;
   if (Controller_DW.DiscreteTimeIntegrator_DSTATE[0] >=
       CONTROL_PARAM.MC_RATE_I_MAX) {
     Controller_DW.DiscreteTimeIntegrator_DSTATE[0] = CONTROL_PARAM.MC_RATE_I_MAX;
@@ -4784,7 +4853,8 @@ void Controller_step(void)
   }
 
   /* Update for DiscreteIntegrator: '<S72>/Discrete-Time Integrator1' */
-  Controller_DW.DiscreteTimeIntegrator1_DSTATE[0] += 0.002F * rtb_Gain_idx_0;
+  Controller_DW.DiscreteTimeIntegrator1_DSTATE[0] += 0.002F *
+    rtb_DiscreteTimeIntegrator_k;
 
   /* Update for DiscreteIntegrator: '<S67>/Discrete-Time Integrator5' incorporates:
    *  Gain: '<S67>/Gain'
@@ -4795,8 +4865,7 @@ void Controller_step(void)
      Controller_DW.DiscreteTimeIntegrator5_DSTATE[1]) * 188.49556F * 0.002F;
 
   /* Update for DiscreteIntegrator: '<S70>/Discrete-Time Integrator' */
-  Controller_DW.DiscreteTimeIntegrator_DSTATE[1] += 0.002F *
-    rtb_att_error_B_rad_idx_1;
+  Controller_DW.DiscreteTimeIntegrator_DSTATE[1] += 0.002F * rtb_Add3;
   if (Controller_DW.DiscreteTimeIntegrator_DSTATE[1] >=
       CONTROL_PARAM.MC_RATE_I_MAX) {
     Controller_DW.DiscreteTimeIntegrator_DSTATE[1] = CONTROL_PARAM.MC_RATE_I_MAX;
@@ -4809,8 +4878,7 @@ void Controller_step(void)
   }
 
   /* Update for DiscreteIntegrator: '<S72>/Discrete-Time Integrator1' */
-  Controller_DW.DiscreteTimeIntegrator1_DSTATE[1] += 0.002F *
-    rtb_Switch_mh_idx_0;
+  Controller_DW.DiscreteTimeIntegrator1_DSTATE[1] += 0.002F * rtb_Gain_idx_1;
 
   /* Update for DiscreteIntegrator: '<S67>/Discrete-Time Integrator5' incorporates:
    *  Gain: '<S67>/Gain'
@@ -4822,7 +4890,7 @@ void Controller_step(void)
 
   /* Update for DiscreteIntegrator: '<S70>/Discrete-Time Integrator' */
   Controller_DW.DiscreteTimeIntegrator_DSTATE[2] += 0.002F *
-    rtb_att_error_B_rad_idx_0;
+    rtb_att_error_B_rad_idx_1;
   if (Controller_DW.DiscreteTimeIntegrator_DSTATE[2] >=
       CONTROL_PARAM.MC_RATE_I_MAX) {
     Controller_DW.DiscreteTimeIntegrator_DSTATE[2] = CONTROL_PARAM.MC_RATE_I_MAX;
@@ -4838,7 +4906,7 @@ void Controller_step(void)
    *  Inport: '<Root>/FMS_Out'
    */
   Controller_DW.DiscreteTimeIntegrator1_DSTATE[2] += 0.002F *
-    rtb_DiscreteTimeIntegrator1_a;
+    rtb_Switch_mh_idx_0;
   Controller_DW.DiscreteTimeIntegrator1_PrevRes = (int8_T)
     (Controller_U.FMS_Out.reset > 0);
 

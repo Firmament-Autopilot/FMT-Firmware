@@ -5,7 +5,7 @@
  *
  * Model version                  : 1.4502
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Tue Dec  8 15:47:18 2026
+ * C/C++ source code generated on : Fri Dec 11 15:33:13 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -104,14 +104,14 @@ struct_DydEC06QwzWvn1NEap92eG INS_PARAM = {
   0.3F,
   0U,
   0.25F,
-  3.0F,
+  2.5F,
   0.4F,
   4.5F,
   0.25F,
   1.0F,
   1.0F,
-  0.05F,
-  0.0F,
+  0.02F,
+  0.01F,
   2.0F,
   1.0F,
   100U,
@@ -119,28 +119,28 @@ struct_DydEC06QwzWvn1NEap92eG INS_PARAM = {
   0.0F,
   0.0F,
   0.0F,
-  1.57079601F,
+  1.57079637F,
   0U,
-  0.4F,
-  0.2F,
-  1.5F,
-  0.5F,
+  2.0F,
+  2.0F,
+  0.0F,
+  0.0F,
   2.0F,
   1.0F,
-  10U,
+  5U,
   0.0F,
   2.0F,
   1.0F,
   0.2F,
   10U,
-  3.0F,
-  5.0F,
-  0.2F,
-  10U,
   2.0F,
-  1.5F,
-  0.1F,
-  20U,
+  1.0F,
+  0.2F,
+  5U,
+  5.0F,
+  2.0F,
+  0.2F,
+  50U,
   0.0F,
   0U
 } ;                                    /* Variable: INS_PARAM

@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'FMS'.
  *
- * Model version                  : 1.2407
+ * Model version                  : 1.2417
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Tue Dec  8 15:39:58 2026
+ * C/C++ source code generated on : Fri Dec 11 18:51:34 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -389,13 +389,33 @@ typedef struct {
 
 /* Invariant block signals (default storage) */
 typedef struct {
+  const real_T Saturation;             /* '<S69>/Saturation' */
+  const real_T Multiply7;              /* '<S69>/Multiply7' */
+  const real_T d;                      /* '<S69>/Multiply' */
+  const real_T Gain4;                  /* '<S69>/Gain4' */
+  const real_T Saturation_k;           /* '<S70>/Saturation' */
+  const real_T Multiply7_d;            /* '<S70>/Multiply7' */
+  const real_T d_f;                    /* '<S70>/Multiply' */
+  const real_T Gain4_c;                /* '<S70>/Gain4' */
+  const real_T Saturation_j;           /* '<S136>/Saturation' */
+  const real_T Multiply7_h;            /* '<S136>/Multiply7' */
+  const real_T d_p;                    /* '<S136>/Multiply' */
+  const real_T Gain4_l;                /* '<S136>/Gain4' */
+  const real_T Saturation_l;           /* '<S137>/Saturation' */
+  const real_T Multiply7_o;            /* '<S137>/Multiply7' */
+  const real_T d_p0;                   /* '<S137>/Multiply' */
+  const real_T Gain4_d;                /* '<S137>/Gain4' */
   const real_T Sum;                    /* '<S333>/Sum' */
   const real_T ff;                     /* '<S333>/Multiply3' */
   const real_T Sum4;                   /* '<S333>/Sum4' */
   const real_T deg2rad2;               /* '<S332>/deg2rad2' */
   const real_T SinCos_o1;              /* '<S335>/SinCos' */
   const real_T SinCos_o2;              /* '<S335>/SinCos' */
+  const real32_T Saturation_d;         /* '<S122>/Saturation' */
+  const real32_T Multiply7_p;          /* '<S122>/Multiply7' */
   const real32_T Square;               /* '<S122>/Square' */
+  const real32_T d_c;                  /* '<S122>/Multiply' */
+  const real32_T Gain4_g;              /* '<S122>/Gain4' */
   const real32_T VectorConcatenate3[3];/* '<S115>/Vector Concatenate3' */
   const real32_T Square_m;             /* '<S69>/Square' */
   const real32_T Square_i;             /* '<S70>/Square' */
@@ -404,8 +424,8 @@ typedef struct {
   const real32_T VectorConcatenate3_d[3];/* '<S237>/Vector Concatenate3' */
   const real32_T VectorConcatenate3_p[3];/* '<S187>/Vector Concatenate3' */
   const real32_T Square_g;             /* '<S166>/Square' */
-  const real32_T d;                    /* '<S166>/Multiply' */
-  const real32_T Gain4;                /* '<S166>/Gain4' */
+  const real32_T d_j;                  /* '<S166>/Multiply' */
+  const real32_T Gain4_c5;             /* '<S166>/Gain4' */
   const real32_T VectorConcatenate3_n[3];/* '<S323>/Vector Concatenate3' */
   const real32_T VectorConcatenate3_e[3];/* '<S324>/Vector Concatenate3' */
   const real32_T VectorConcatenate3_i[3];/* '<S319>/Vector Concatenate3' */
@@ -427,7 +447,7 @@ typedef struct {
   const real32_T Gain4_n;              /* '<S416>/Gain4' */
   const real32_T VectorConcatenate3_f[3];/* '<S403>/Vector Concatenate3' */
   const real32_T Square_e;             /* '<S399>/Square' */
-  const real32_T d_p;                  /* '<S399>/Multiply' */
+  const real32_T d_pk;                 /* '<S399>/Multiply' */
   const real32_T Gain4_e;              /* '<S399>/Gain4' */
   const real32_T VectorConcatenate3_fb[3];/* '<S498>/Vector Concatenate3' */
   const real32_T Square_bz;            /* '<S494>/Square' */
@@ -533,7 +553,7 @@ extern const ConstB_FMS_T FMS_ConstB;  /* constant block i/o */
  * these parameters and exports their symbols.
  *
  */
-extern struct_VObA8ypT3yo2zSwMqlxWZC FMS_PARAM;/* Variable: FMS_PARAM
+extern struct_XFsQeNDkTcNLkgoPux11IB FMS_PARAM;/* Variable: FMS_PARAM
                                                 * Referenced by:
                                                 *   '<Root>/ACCEPT_R'
                                                 *   '<S3>/Constant1'
@@ -562,8 +582,6 @@ extern struct_VObA8ypT3yo2zSwMqlxWZC FMS_PARAM;/* Variable: FMS_PARAM
                                                 *   '<S63>/Gain'
                                                 *   '<S64>/Dead Zone'
                                                 *   '<S64>/Gain'
-                                                *   '<S65>/Constant'
-                                                *   '<S66>/Constant'
                                                 *   '<S71>/Saturation'
                                                 *   '<S86>/Saturation1'
                                                 *   '<S97>/Saturation'
@@ -572,8 +590,6 @@ extern struct_VObA8ypT3yo2zSwMqlxWZC FMS_PARAM;/* Variable: FMS_PARAM
                                                 *   '<S130>/Gain'
                                                 *   '<S131>/Dead Zone'
                                                 *   '<S131>/Gain'
-                                                *   '<S132>/Constant'
-                                                *   '<S133>/Constant'
                                                 *   '<S138>/Saturation'
                                                 *   '<S156>/Gain'
                                                 *   '<S300>/Gain2'
@@ -638,7 +654,6 @@ extern struct_VObA8ypT3yo2zSwMqlxWZC FMS_PARAM;/* Variable: FMS_PARAM
                                                 *   '<S117>/Gain'
                                                 *   '<S118>/Dead Zone'
                                                 *   '<S118>/Gain'
-                                                *   '<S119>/Constant'
                                                 *   '<S145>/Dead Zone'
                                                 *   '<S145>/Gain'
                                                 *   '<S159>/Gain2'

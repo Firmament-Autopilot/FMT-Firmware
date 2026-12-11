@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'Controller'.
  *
- * Model version                  : 1.1063
+ * Model version                  : 1.1076
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Tue Dec  8 16:49:01 2026
+ * C/C++ source code generated on : Fri Dec 11 18:51:47 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -26,9 +26,7 @@ const ConstB_Controller_T Controller_ConstB = {
   -78.448F,                            /* '<S117>/Gain4' */
 
   { 0.0F, 0.0F, 1.0F },                /* '<S96>/Vector Concatenate3' */
-  1.00000011E-6F,                      /* '<S97>/Square' */
-  0.00196120027F,                      /* '<S97>/Multiply' */
-  -1961.2F,                            /* '<S97>/Gain4' */
+  0.000625000044F,                     /* '<S97>/Square' */
   0.0F,                                /* '<S99>/Constant' */
 
 #if AIRFRAME == 1
@@ -49,7 +47,6 @@ const ConstB_Controller_T Controller_ConstB = {
   /* Start of '<S4>/Quadcopter_+' */
   {
     { -0.5F, 0.5F, 0.0F, 0.0F, 0.0F, 0.0F, 0.5F, -0.5F },/* '<S45>/pq_column' */
-    0.799999952F,                      /* '<S48>/Subtract1' */
 
     { 0.5F, 0.5F, -0.5F, -0.5F }       /* '<S46>/r_column' */
   }
@@ -64,7 +61,6 @@ const ConstB_Controller_T Controller_ConstB = {
   {
     { -0.15F, 0.15F, -0.5F, -0.15F, 0.15F, 0.5F, 0.5F, -0.5F, 0.5F, -0.5F, 0.15F,
       -0.5F, 0.5F, -0.15F, 0.15F, -0.15F },/* '<S40>/pq_column' */
-    0.799999952F,                      /* '<S43>/Subtract1' */
 
     { -0.5F, -0.5F, 0.5F, 0.5F, 0.5F, 0.5F, -0.5F, -0.5F }/* '<S41>/r_column' */
   }
@@ -79,7 +75,6 @@ const ConstB_Controller_T Controller_ConstB = {
   {
     { 0.0F, 0.0F, -0.146F, -0.146F, 0.146F, 0.146F, 0.5F, -0.5F, 0.5F, -0.5F,
       0.146F, -0.146F, 0.146F, -0.146F, 0.0F, 0.0F },/* '<S35>/pq_column' */
-    0.799999952F,                      /* '<S38>/Subtract1' */
 
     { -0.5F, -0.5F, 0.5F, 0.5F, 0.5F, 0.5F, -0.5F, -0.5F }/* '<S36>/r_column' */
   }
@@ -94,7 +89,6 @@ const ConstB_Controller_T Controller_ConstB = {
   {
     { -0.5F, 0.5F, 0.207106784F, -0.207106784F, -0.207106784F, 0.207106784F,
       0.0F, 0.0F, 0.408248305F, -0.408248305F, 0.408248305F, -0.408248305F },/* '<S30>/pq_column' */
-    0.799999952F,                      /* '<S33>/Subtract1' */
 
     { -0.5F, 0.5F, -0.5F, 0.5F, 0.5F, -0.5F }/* '<S31>/r_column' */
   }
@@ -109,7 +103,6 @@ const ConstB_Controller_T Controller_ConstB = {
   {
     { 0.0F, 0.0F, 0.408248305F, -0.408248305F, 0.408248305F, -0.408248305F, 0.5F,
       -0.5F, -0.207106784F, 0.207106784F, 0.207106784F, -0.207106784F },/* '<S25>/pq_column' */
-    0.799999952F,                      /* '<S28>/Subtract1' */
 
     { -0.5F, 0.5F, -0.5F, 0.5F, 0.5F, -0.5F }/* '<S26>/r_column' */
   }
@@ -124,7 +117,6 @@ const ConstB_Controller_T Controller_ConstB = {
   {
     { -0.5F, 0.5F, 0.5F, -0.5F, 0.5F, -0.5F, -0.5F, 0.5F, 0.5F, 0.5F, -0.5F,
       -0.5F, 0.5F, 0.5F, -0.5F, -0.5F },/* '<S20>/pq_column' */
-    0.799999952F,                      /* '<S23>/Subtract1' */
 
     { 0.5F, -0.5F, 0.5F, -0.5F, 0.5F, -0.5F, 0.5F, -0.5F }/* '<S21>/r_column' */
   }
@@ -141,7 +133,6 @@ const ConstB_Controller_T Controller_ConstB = {
       -0.5F, 0.5F, 0.207106784F, -0.207106784F, -0.207106784F, 0.207106784F,
       0.0F, 0.0F, 0.408248305F, -0.408248305F, 0.408248305F, -0.408248305F, 0.0F,
       0.0F, 0.408248305F, -0.408248305F, 0.408248305F, -0.408248305F },/* '<S15>/pq_column' */
-    0.799999952F,                      /* '<S18>/Subtract1' */
 
     { -0.5F, 0.5F, -0.5F, 0.5F, 0.5F, -0.5F, 0.5F, -0.5F, 0.5F, -0.5F, -0.5F,
       0.5F }                           /* '<S16>/r_column' */

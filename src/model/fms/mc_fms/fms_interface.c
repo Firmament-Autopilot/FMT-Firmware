@@ -59,7 +59,6 @@ static param_t __param_list[] = {
     PARAM_UINT16(MC_LOST_RETURN_TIME, 120),
     PARAM_UINT8(MC_LOST_RETURN_EN, 1),
     PARAM_UINT16(MC_LAND_LOCK_THRO, 1300),
-    PARAM_FLOAT(MC_STICK_SENS, 0.8),
 };
 PARAM_GROUP_DEFINE(FMS, __param_list);
 
@@ -286,7 +285,6 @@ static void init_parameter(void)
     FMT_CHECK(param_link_variable(PARAM_GET(FMS, MC_LOST_RETURN_TIME), &FMS_PARAM.MC_LOST_RETURN_TIME));
     FMT_CHECK(param_link_variable(PARAM_GET(FMS, MC_LOST_RETURN_EN), &FMS_PARAM.MC_LOST_RETURN_EN));
     FMT_CHECK(param_link_variable(PARAM_GET(FMS, MC_LAND_LOCK_THRO), &FMS_PARAM.MC_LAND_LOCK_THRO));
-    FMT_CHECK(param_link_variable(PARAM_GET(FMS, MC_STICK_SENS), &FMS_PARAM.MC_STICK_SENS));
 }
 
 void fms_interface_step(uint32_t timestamp)

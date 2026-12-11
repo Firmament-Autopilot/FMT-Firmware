@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'FMS'.
  *
- * Model version                  : 1.2407
+ * Model version                  : 1.2417
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Tue Dec  8 15:39:58 2026
+ * C/C++ source code generated on : Fri Dec 11 18:51:34 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -132,14 +132,14 @@ const FMS_Out_Bus FMS_rtZFMS_Out_Bus = {
 } ;                                    /* FMS_Out_Bus ground */
 
 /* Exported block parameters */
-struct_VObA8ypT3yo2zSwMqlxWZC FMS_PARAM = {
+struct_XFsQeNDkTcNLkgoPux11IB FMS_PARAM = {
   0.15F,
   0.15F,
   0.1F,
   0.1F,
   1.2F,
   1.5F,
-  15.0F,
+  5.0F,
   1.5F,
   2.5F,
   1.57079601F,
@@ -154,8 +154,7 @@ struct_VObA8ypT3yo2zSwMqlxWZC FMS_PARAM = {
   0.6F,
   120U,
   1U,
-  1300U,
-  0.8F
+  1300U
 } ;                                    /* Variable: FMS_PARAM
                                         * Referenced by:
                                         *   '<Root>/ACCEPT_R'
@@ -185,8 +184,6 @@ struct_VObA8ypT3yo2zSwMqlxWZC FMS_PARAM = {
                                         *   '<S63>/Gain'
                                         *   '<S64>/Dead Zone'
                                         *   '<S64>/Gain'
-                                        *   '<S65>/Constant'
-                                        *   '<S66>/Constant'
                                         *   '<S71>/Saturation'
                                         *   '<S86>/Saturation1'
                                         *   '<S97>/Saturation'
@@ -195,8 +192,6 @@ struct_VObA8ypT3yo2zSwMqlxWZC FMS_PARAM = {
                                         *   '<S130>/Gain'
                                         *   '<S131>/Dead Zone'
                                         *   '<S131>/Gain'
-                                        *   '<S132>/Constant'
-                                        *   '<S133>/Constant'
                                         *   '<S138>/Saturation'
                                         *   '<S156>/Gain'
                                         *   '<S300>/Gain2'
@@ -261,7 +256,6 @@ struct_VObA8ypT3yo2zSwMqlxWZC FMS_PARAM = {
                                         *   '<S117>/Gain'
                                         *   '<S118>/Dead Zone'
                                         *   '<S118>/Gain'
-                                        *   '<S119>/Constant'
                                         *   '<S145>/Dead Zone'
                                         *   '<S145>/Gain'
                                         *   '<S159>/Gain2'
@@ -335,7 +329,6 @@ RT_MODEL_FMS_T FMS_M_;
 RT_MODEL_FMS_T *const FMS_M = &FMS_M_;
 
 /* Forward declaration for local functions */
-static void FMS_exit_internal_Mode(void);
 static void FMS_Mode(void);
 static void FMS_enter_internal_c1_FMS(void);
 static void FMS_sf_msg_send_M(void);
@@ -351,7 +344,6 @@ static real32_T FMS_norm(const real32_T x[3]);
 static void FMS_exit_internal_Mission(void);
 static void FMS_Mission(void);
 static real_T FMS_getArmMode(PilotMode pilotMode);
-static void FMS_enter_internal_Assist(void);
 static void FMS_enter_internal_Auto(void);
 static void FMS_enter_internal_Arm(void);
 static void FMS_SubMode(void);
@@ -2059,12 +2051,6 @@ void F_VehicleArmAutoMissionLLA2FLAT(const real_T rtu_lla[3], const real_T
 }
 
 /* Function for Chart: '<Root>/SafeMode' */
-static void FMS_exit_internal_Mode(void)
-{
-  FMS_DW.is_Mode = FMS_IN_NO_ACTIVE_CHILD_h;
-}
-
-/* Function for Chart: '<Root>/SafeMode' */
 static void FMS_Mode(void)
 {
   boolean_T guard1 = false;
@@ -2088,7 +2074,6 @@ static void FMS_Mode(void)
       if (((FMS_U.INS_Out.flag & 4U) != 0U) && ((FMS_U.INS_Out.flag & 16U) != 0U)
           && ((FMS_U.INS_Out.flag & 64U) != 0U) && ((FMS_U.INS_Out.flag & 128U)
            != 0U)) {
-        FMS_exit_internal_Mode();
         FMS_DW.is_Mode = FMS_IN_Offboard_h;
         FMS_B.target_mode = PilotMode_Offboard;
       } else {
@@ -2116,7 +2101,6 @@ static void FMS_Mode(void)
       if (((FMS_U.INS_Out.flag & 4U) != 0U) && ((FMS_U.INS_Out.flag & 16U) != 0U)
           && ((FMS_U.INS_Out.flag & 32U) != 0U) && ((FMS_U.INS_Out.flag & 64U)
            != 0U) && ((FMS_U.INS_Out.flag & 128U) != 0U)) {
-        FMS_exit_internal_Mode();
         FMS_DW.is_Mode = FMS_IN_Mission_c;
         FMS_B.target_mode = PilotMode_Mission;
       } else {
@@ -2129,7 +2113,6 @@ static void FMS_Mode(void)
       if (((FMS_U.INS_Out.flag & 4U) != 0U) && ((FMS_U.INS_Out.flag & 16U) != 0U)
           && ((FMS_U.INS_Out.flag & 64U) != 0U) && ((FMS_U.INS_Out.flag & 128U)
            != 0U)) {
-        FMS_exit_internal_Mode();
         FMS_DW.is_Mode = FMS_IN_Position_k;
         FMS_B.target_mode = PilotMode_Position;
       } else {
@@ -3013,36 +2996,6 @@ static real_T FMS_getArmMode(PilotMode pilotMode)
 }
 
 /* Function for Chart: '<Root>/FMS State Machine' */
-static void FMS_enter_internal_Assist(void)
-{
-  switch (FMS_B.target_mode) {
-   case PilotMode_Acro:
-    FMS_DW.is_Assist = FMS_IN_Acro;
-    FMS_B.state = VehicleState_Acro;
-    break;
-
-   case PilotMode_Stabilize:
-    FMS_DW.is_Assist = FMS_IN_Stabilize;
-    FMS_B.state = VehicleState_Stabilize;
-    break;
-
-   case PilotMode_Altitude:
-    FMS_DW.is_Assist = FMS_IN_Altitude;
-    FMS_B.state = VehicleState_Altitude;
-    break;
-
-   case PilotMode_Position:
-    FMS_DW.is_Assist = FMS_IN_Position;
-    FMS_B.state = VehicleState_Position;
-    break;
-
-   default:
-    FMS_DW.is_Assist = FMS_IN_InvalidAssistMode;
-    break;
-  }
-}
-
-/* Function for Chart: '<Root>/FMS State Machine' */
 static void FMS_enter_internal_Auto(void)
 {
   uint32_T qY;
@@ -3103,7 +3056,31 @@ static void FMS_enter_internal_Arm(void)
     FMS_enter_internal_Auto();
   } else if (tmp == 2.0) {
     FMS_DW.is_Arm = FMS_IN_Assist;
-    FMS_enter_internal_Assist();
+    switch (FMS_B.target_mode) {
+     case PilotMode_Acro:
+      FMS_DW.is_Assist = FMS_IN_Acro;
+      FMS_B.state = VehicleState_Acro;
+      break;
+
+     case PilotMode_Stabilize:
+      FMS_DW.is_Assist = FMS_IN_Stabilize;
+      FMS_B.state = VehicleState_Stabilize;
+      break;
+
+     case PilotMode_Altitude:
+      FMS_DW.is_Assist = FMS_IN_Altitude;
+      FMS_B.state = VehicleState_Altitude;
+      break;
+
+     case PilotMode_Position:
+      FMS_DW.is_Assist = FMS_IN_Position;
+      FMS_B.state = VehicleState_Position;
+      break;
+
+     default:
+      FMS_DW.is_Assist = FMS_IN_InvalidAssistMode;
+      break;
+    }
   } else if (tmp == 1.0) {
     FMS_DW.is_Arm = FMS_IN_Manual;
     if (FMS_B.target_mode == PilotMode_Manual) {
@@ -3155,7 +3132,31 @@ static void FMS_SubMode(void)
     } else if (FMS_getArmMode(FMS_B.target_mode) == 2.0) {
       FMS_DW.is_SubMode = FMS_IN_NO_ACTIVE_CHILD_h;
       FMS_DW.is_Arm = FMS_IN_Assist;
-      FMS_enter_internal_Assist();
+      switch (FMS_B.target_mode) {
+       case PilotMode_Acro:
+        FMS_DW.is_Assist = FMS_IN_Acro;
+        FMS_B.state = VehicleState_Acro;
+        break;
+
+       case PilotMode_Stabilize:
+        FMS_DW.is_Assist = FMS_IN_Stabilize;
+        FMS_B.state = VehicleState_Stabilize;
+        break;
+
+       case PilotMode_Altitude:
+        FMS_DW.is_Assist = FMS_IN_Altitude;
+        FMS_B.state = VehicleState_Altitude;
+        break;
+
+       case PilotMode_Position:
+        FMS_DW.is_Assist = FMS_IN_Position;
+        FMS_B.state = VehicleState_Position;
+        break;
+
+       default:
+        FMS_DW.is_Assist = FMS_IN_InvalidAssistMode;
+        break;
+      }
     } else if (FMS_getArmMode(FMS_B.target_mode) == 1.0) {
       FMS_DW.is_SubMode = FMS_IN_NO_ACTIVE_CHILD_h;
       FMS_DW.is_Arm = FMS_IN_Manual;
@@ -3250,7 +3251,31 @@ static void FMS_SubMode(void)
           } else if (tmp == 2.0) {
             FMS_DW.is_SubMode = FMS_IN_NO_ACTIVE_CHILD_h;
             FMS_DW.is_Arm = FMS_IN_Assist;
-            FMS_enter_internal_Assist();
+            switch (FMS_B.target_mode) {
+             case PilotMode_Acro:
+              FMS_DW.is_Assist = FMS_IN_Acro;
+              FMS_B.state = VehicleState_Acro;
+              break;
+
+             case PilotMode_Stabilize:
+              FMS_DW.is_Assist = FMS_IN_Stabilize;
+              FMS_B.state = VehicleState_Stabilize;
+              break;
+
+             case PilotMode_Altitude:
+              FMS_DW.is_Assist = FMS_IN_Altitude;
+              FMS_B.state = VehicleState_Altitude;
+              break;
+
+             case PilotMode_Position:
+              FMS_DW.is_Assist = FMS_IN_Position;
+              FMS_B.state = VehicleState_Position;
+              break;
+
+             default:
+              FMS_DW.is_Assist = FMS_IN_InvalidAssistMode;
+              break;
+            }
           } else if (tmp == 1.0) {
             FMS_DW.is_SubMode = FMS_IN_NO_ACTIVE_CHILD_h;
             FMS_DW.is_Arm = FMS_IN_Manual;
@@ -3336,7 +3361,31 @@ static void FMS_Arm(void)
       } else if (tmp == 2.0) {
         FMS_exit_internal_Arm();
         FMS_DW.is_Arm = FMS_IN_Assist;
-        FMS_enter_internal_Assist();
+        switch (FMS_B.target_mode) {
+         case PilotMode_Acro:
+          FMS_DW.is_Assist = FMS_IN_Acro;
+          FMS_B.state = VehicleState_Acro;
+          break;
+
+         case PilotMode_Stabilize:
+          FMS_DW.is_Assist = FMS_IN_Stabilize;
+          FMS_B.state = VehicleState_Stabilize;
+          break;
+
+         case PilotMode_Altitude:
+          FMS_DW.is_Assist = FMS_IN_Altitude;
+          FMS_B.state = VehicleState_Altitude;
+          break;
+
+         case PilotMode_Position:
+          FMS_DW.is_Assist = FMS_IN_Position;
+          FMS_B.state = VehicleState_Position;
+          break;
+
+         default:
+          FMS_DW.is_Assist = FMS_IN_InvalidAssistMode;
+          break;
+        }
       } else if (tmp == 1.0) {
         FMS_exit_internal_Arm();
         FMS_DW.is_Arm = FMS_IN_Manual;
@@ -4062,15 +4111,14 @@ void FMS_step(void)
   real32_T rtb_Transpose[9];
   real32_T rtb_MatrixConcatenate3[3];
   real32_T rtb_Multiply_ft[3];
-  uint16_T rtb_Divide_dr;
+  uint16_T rtb_Divide_b;
   uint8_T rtb_Switch_ga;
   int8_T rtPrevAction;
   real32_T rtb_Add3_c;
-  real32_T rtb_Subtract3_od;
+  real32_T rtb_Subtract3_o;
   real32_T rtb_Add4_d;
   boolean_T rtb_Compare_on;
   boolean_T rtb_LogicalOperator_aa;
-  real32_T rtb_Switch2_m;
   real32_T rtb_Integrator1_a;
   MotionState rtb_state_c;
   MotionState rtb_state_l;
@@ -4081,7 +4129,6 @@ void FMS_step(void)
   uint16_T rtb_y_md;
   uint16_T rtb_y_c1;
   real32_T rtb_VectorConcatenate_e[9];
-  real32_T rtb_Rem_g;
   real32_T rtb_Gain_hc;
   boolean_T rtb_LogicalOperator_a4;
   real32_T rtb_Sum_ff[2];
@@ -4104,10 +4151,12 @@ void FMS_step(void)
   real32_T rtb_MathFunction_f_idx_1;
   real32_T rtb_Switch_mp_idx_0;
   real32_T rtb_Switch_f3_idx_0;
-  real32_T rtb_Divide_l_idx_2;
+  real32_T rtb_MathFunction_f_idx_0;
+  real32_T rtb_Divide_lr_idx_2;
   real_T rtb_Multiply_l5_idx_0;
   FMS_Error tmp_3;
   FMS_Error tmp_4;
+  real32_T rtb_Transpose_tmp;
   real32_T u1_tmp;
   boolean_T guard1 = false;
 
@@ -4305,7 +4354,7 @@ void FMS_step(void)
    */
   rtb_Add3_c = FMS_U.INS_Out.quat[0] / rtb_Saturation_n;
   rtb_MathFunction_f_idx_1 = FMS_U.INS_Out.quat[1] / rtb_Saturation_n;
-  rtb_Divide_l_idx_2 = FMS_U.INS_Out.quat[2] / rtb_Saturation_n;
+  rtb_Divide_lr_idx_2 = FMS_U.INS_Out.quat[2] / rtb_Saturation_n;
   rtb_MathFunction_p_idx_0 = FMS_U.INS_Out.quat[3] / rtb_Saturation_n;
 
   /* Math: '<S523>/Square' incorporates:
@@ -4318,7 +4367,7 @@ void FMS_step(void)
    *  Math: '<S524>/Square2'
    *  Math: '<S525>/Square2'
    */
-  rtb_Rem_g = rtb_Divide_l_idx_2 * rtb_Divide_l_idx_2;
+  rtb_Transpose_tmp = rtb_Divide_lr_idx_2 * rtb_Divide_lr_idx_2;
 
   /* Math: '<S523>/Square1' incorporates:
    *  Math: '<S524>/Square1'
@@ -4330,7 +4379,7 @@ void FMS_step(void)
    *  Math: '<S524>/Square3'
    *  Math: '<S525>/Square3'
    */
-  rtb_Subtract3_od = rtb_MathFunction_p_idx_0 * rtb_MathFunction_p_idx_0;
+  rtb_Subtract3_o = rtb_MathFunction_p_idx_0 * rtb_MathFunction_p_idx_0;
 
   /* Sum: '<S523>/Subtract' incorporates:
    *  Math: '<S523>/Square'
@@ -4340,88 +4389,90 @@ void FMS_step(void)
    *  Sum: '<S523>/Add'
    *  Sum: '<S523>/Add1'
    */
-  rtb_Transpose[0] = (rtb_Gain_hc + rtb_Saturation_n) - (rtb_Rem_g +
-    rtb_Subtract3_od);
+  rtb_Transpose[0] = (rtb_Gain_hc + rtb_Saturation_n) - (rtb_Transpose_tmp +
+    rtb_Subtract3_o);
 
   /* Product: '<S523>/Multiply' incorporates:
    *  Product: '<S524>/Multiply'
    */
-  rtb_Add4_d = rtb_MathFunction_f_idx_1 * rtb_Divide_l_idx_2;
+  rtb_Add4_d = rtb_MathFunction_f_idx_1 * rtb_Divide_lr_idx_2;
 
   /* Product: '<S523>/Multiply1' incorporates:
    *  Product: '<S524>/Multiply1'
    */
-  rtb_Switch2_m = rtb_Add3_c * rtb_MathFunction_p_idx_0;
+  rtb_Integrator1_a = rtb_Add3_c * rtb_MathFunction_p_idx_0;
 
   /* Gain: '<S523>/Gain' incorporates:
    *  Product: '<S523>/Multiply'
    *  Product: '<S523>/Multiply1'
    *  Sum: '<S523>/Subtract1'
    */
-  rtb_Transpose[1] = (rtb_Add4_d - rtb_Switch2_m) * 2.0F;
+  rtb_Transpose[1] = (rtb_Add4_d - rtb_Integrator1_a) * 2.0F;
 
   /* Product: '<S523>/Multiply2' incorporates:
    *  Product: '<S525>/Multiply'
    */
-  rtb_Integrator1_a = rtb_MathFunction_f_idx_1 * rtb_MathFunction_p_idx_0;
+  rtb_MathFunction_f_idx_0 = rtb_MathFunction_f_idx_1 * rtb_MathFunction_p_idx_0;
 
   /* Product: '<S523>/Multiply3' incorporates:
    *  Product: '<S525>/Multiply1'
    */
-  rtb_MathFunction_p_idx_1 = rtb_Add3_c * rtb_Divide_l_idx_2;
+  rtb_MathFunction_p_idx_1 = rtb_Add3_c * rtb_Divide_lr_idx_2;
 
   /* Gain: '<S523>/Gain1' incorporates:
    *  Product: '<S523>/Multiply2'
    *  Product: '<S523>/Multiply3'
    *  Sum: '<S523>/Add2'
    */
-  rtb_Transpose[2] = (rtb_Integrator1_a + rtb_MathFunction_p_idx_1) * 2.0F;
+  rtb_Transpose[2] = (rtb_MathFunction_f_idx_0 + rtb_MathFunction_p_idx_1) *
+    2.0F;
 
   /* Gain: '<S524>/Gain' incorporates:
    *  Sum: '<S524>/Add3'
    */
-  rtb_Transpose[3] = (rtb_Add4_d + rtb_Switch2_m) * 2.0F;
+  rtb_Transpose[3] = (rtb_Add4_d + rtb_Integrator1_a) * 2.0F;
 
   /* Sum: '<S524>/Subtract' incorporates:
    *  Sum: '<S524>/Add'
    *  Sum: '<S524>/Add1'
    */
-  rtb_Transpose[4] = (rtb_Gain_hc + rtb_Rem_g) - (rtb_Saturation_n +
-    rtb_Subtract3_od);
+  rtb_Transpose[4] = (rtb_Gain_hc + rtb_Transpose_tmp) - (rtb_Saturation_n +
+    rtb_Subtract3_o);
 
   /* Product: '<S524>/Multiply2' incorporates:
    *  Product: '<S525>/Multiply2'
    */
-  rtb_Add4_d = rtb_Divide_l_idx_2 * rtb_MathFunction_p_idx_0;
+  rtb_Add4_d = rtb_Divide_lr_idx_2 * rtb_MathFunction_p_idx_0;
 
   /* Product: '<S524>/Multiply3' incorporates:
    *  Product: '<S525>/Multiply3'
    */
-  rtb_Switch2_m = rtb_Add3_c * rtb_MathFunction_f_idx_1;
+  rtb_Integrator1_a = rtb_Add3_c * rtb_MathFunction_f_idx_1;
 
   /* Gain: '<S524>/Gain1' incorporates:
    *  Product: '<S524>/Multiply2'
    *  Product: '<S524>/Multiply3'
    *  Sum: '<S524>/Subtract1'
    */
-  rtb_Transpose[5] = (rtb_Add4_d - rtb_Switch2_m) * 2.0F;
+  rtb_Transpose[5] = (rtb_Add4_d - rtb_Integrator1_a) * 2.0F;
 
   /* Gain: '<S525>/Gain' incorporates:
    *  Sum: '<S525>/Subtract2'
    */
-  rtb_Transpose[6] = (rtb_Integrator1_a - rtb_MathFunction_p_idx_1) * 2.0F;
+  rtb_Transpose[6] = (rtb_MathFunction_f_idx_0 - rtb_MathFunction_p_idx_1) *
+    2.0F;
 
   /* Gain: '<S525>/Gain1' incorporates:
    *  Sum: '<S525>/Add2'
    */
-  rtb_Transpose[7] = (rtb_Add4_d + rtb_Switch2_m) * 2.0F;
+  rtb_Transpose[7] = (rtb_Add4_d + rtb_Integrator1_a) * 2.0F;
 
   /* Sum: '<S525>/Subtract' incorporates:
    *  Sum: '<S525>/Add'
    *  Sum: '<S525>/Add1'
    */
-  rtb_Transpose[8] = (rtb_Gain_hc + rtb_Subtract3_od) - (rtb_Saturation_n +
-    rtb_Rem_g);
+  rtb_Transpose[8] = (rtb_Gain_hc + rtb_Subtract3_o) - (rtb_Saturation_n +
+    rtb_Transpose_tmp);
 
   /* Math: '<S7>/Transpose' */
   for (rtb_Compare_bv_0 = 0; rtb_Compare_bv_0 < 3; rtb_Compare_bv_0++) {
@@ -4464,7 +4515,7 @@ void FMS_step(void)
    *  Inport: '<Root>/Control_Out'
    *  Sum: '<S7>/Sum of Elements'
    */
-  rtb_Divide_dr = (uint16_T)((uint32_T)(uint16_T)((((uint32_T)
+  rtb_Divide_b = (uint16_T)((uint32_T)(uint16_T)((((uint32_T)
     FMS_U.Control_Out.actuator_cmd[0] + FMS_U.Control_Out.actuator_cmd[1]) +
     FMS_U.Control_Out.actuator_cmd[2]) + FMS_U.Control_Out.actuator_cmd[3]) >> 2);
 
@@ -4472,7 +4523,7 @@ void FMS_step(void)
    *  DataTypeConversion: '<S519>/Data Type Conversion'
    */
   if (FMS_DW.DiscreteTimeIntegrator5_IC_LO_a != 0) {
-    FMS_DW.DiscreteTimeIntegrator5_DSTAT_d = rtb_Divide_dr;
+    FMS_DW.DiscreteTimeIntegrator5_DSTAT_d = rtb_Divide_b;
   }
 
   /* Product: '<S7>/Multiply1' incorporates:
@@ -4496,11 +4547,11 @@ void FMS_step(void)
   /* Product: '<S7>/Divide1' incorporates:
    *  Constant: '<S7>/Land_Lock_Thro'
    */
-  rtb_Divide_l_idx_2 = (real32_T)FMS_PARAM.MC_LAND_LOCK_THRO / rtb_Add3_c;
+  rtb_Divide_lr_idx_2 = (real32_T)FMS_PARAM.MC_LAND_LOCK_THRO / rtb_Add3_c;
 
   /* DiscreteIntegrator: '<S518>/Discrete-Time Integrator5' */
   if (FMS_DW.DiscreteTimeIntegrator5_IC_LO_g != 0) {
-    FMS_DW.DiscreteTimeIntegrator5_DSTAT_k = rtb_Divide_l_idx_2;
+    FMS_DW.DiscreteTimeIntegrator5_DSTAT_k = rtb_Divide_lr_idx_2;
   }
 
   /* Logic: '<S7>/Logical Operator1' incorporates:
@@ -5082,10 +5133,10 @@ void FMS_step(void)
          *  SignalConversion: '<S31>/Signal Copy1'
          *  Trigonometry: '<S498>/Trigonometric Function2'
          */
-        rtb_Rem_g = arm_sin_f32(-FMS_U.INS_Out.psi);
+        rtb_Transpose_tmp = arm_sin_f32(-FMS_U.INS_Out.psi);
 
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
-        rtb_Transpose[1] = rtb_Rem_g;
+        rtb_Transpose[1] = rtb_Transpose_tmp;
 
         /* SignalConversion: '<S498>/ConcatBufferAtVector Concatenate1In3' incorporates:
          *  Constant: '<S498>/Constant3'
@@ -5093,7 +5144,7 @@ void FMS_step(void)
         rtb_Transpose[2] = 0.0F;
 
         /* Gain: '<S498>/Gain' */
-        rtb_Transpose[3] = -rtb_Rem_g;
+        rtb_Transpose[3] = -rtb_Transpose_tmp;
 
         /* Trigonometry: '<S498>/Trigonometric Function3' */
         rtb_Transpose[4] = rtb_Gain_hc;
@@ -5110,7 +5161,7 @@ void FMS_step(void)
 
         /* Saturate: '<S490>/Saturation1' */
         rtb_Saturation_n = FMS_PARAM.MC_VEL_XY_LIM / 5.0F;
-        rtb_Subtract3_od = -FMS_PARAM.MC_VEL_XY_LIM / 5.0F;
+        rtb_Subtract3_o = -FMS_PARAM.MC_VEL_XY_LIM / 5.0F;
 
         /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
         /* SignalConversion: '<S490>/TmpSignal ConversionAtMultiplyInport2' incorporates:
@@ -5123,9 +5174,9 @@ void FMS_step(void)
          *  Sum: '<S497>/Sum3'
          *  Sum: '<S497>/Sum4'
          */
-        rtb_Switch2_m = ((FMS_B.Cmd_In.sp_waypoint[0] -
-                          FMS_DW.cur_waypoint_DSTATE[0]) * rtb_Add3_c +
-                         FMS_DW.cur_waypoint_DSTATE[0]) - FMS_U.INS_Out.x_R;
+        rtb_Add4_d = ((FMS_B.Cmd_In.sp_waypoint[0] - FMS_DW.cur_waypoint_DSTATE
+                       [0]) * rtb_Add3_c + FMS_DW.cur_waypoint_DSTATE[0]) -
+          FMS_U.INS_Out.x_R;
         rtb_Integrator1_a = ((FMS_B.Cmd_In.sp_waypoint[1] -
                               FMS_DW.cur_waypoint_DSTATE[1]) * rtb_Add3_c +
                              FMS_DW.cur_waypoint_DSTATE[1]) - FMS_U.INS_Out.y_R;
@@ -5135,8 +5186,7 @@ void FMS_step(void)
         /* Product: '<S490>/Multiply' */
         for (rtb_Compare_bv_0 = 0; rtb_Compare_bv_0 < 3; rtb_Compare_bv_0++) {
           rtb_Transpose_0[rtb_Compare_bv_0] = rtb_Transpose[rtb_Compare_bv_0 + 3]
-            * rtb_Integrator1_a + rtb_Transpose[rtb_Compare_bv_0] *
-            rtb_Switch2_m;
+            * rtb_Integrator1_a + rtb_Transpose[rtb_Compare_bv_0] * rtb_Add4_d;
         }
 
         /* Saturate: '<S490>/Saturation1' incorporates:
@@ -5167,11 +5217,11 @@ void FMS_step(void)
            *  Outport: '<Root>/FMS_Out'
            */
           FMS_Y.FMS_Out.u_cmd = rtb_Saturation_n;
-        } else if (rtb_Add3_c < rtb_Subtract3_od) {
+        } else if (rtb_Add3_c < rtb_Subtract3_o) {
           /* BusAssignment: '<S355>/Bus Assignment1' incorporates:
            *  Outport: '<Root>/FMS_Out'
            */
-          FMS_Y.FMS_Out.u_cmd = rtb_Subtract3_od;
+          FMS_Y.FMS_Out.u_cmd = rtb_Subtract3_o;
         } else {
           /* BusAssignment: '<S355>/Bus Assignment1' incorporates:
            *  Outport: '<Root>/FMS_Out'
@@ -5184,11 +5234,11 @@ void FMS_step(void)
            *  Outport: '<Root>/FMS_Out'
            */
           FMS_Y.FMS_Out.v_cmd = rtb_Saturation_n;
-        } else if (rtb_Add4_d < rtb_Subtract3_od) {
+        } else if (rtb_Add4_d < rtb_Subtract3_o) {
           /* BusAssignment: '<S355>/Bus Assignment1' incorporates:
            *  Outport: '<Root>/FMS_Out'
            */
-          FMS_Y.FMS_Out.v_cmd = rtb_Subtract3_od;
+          FMS_Y.FMS_Out.v_cmd = rtb_Subtract3_o;
         } else {
           /* BusAssignment: '<S355>/Bus Assignment1' incorporates:
            *  Outport: '<Root>/FMS_Out'
@@ -5239,16 +5289,16 @@ void FMS_step(void)
          *  DiscreteIntegrator: '<S493>/Integrator1'
          *  Sum: '<S493>/Subtract'
          */
-        rtb_Subtract3_od = (FMS_DW.Integrator1_DSTATE_a - rtb_Saturation_n) +
+        rtb_Subtract3_o = (FMS_DW.Integrator1_DSTATE_a - rtb_Saturation_n) +
           rtb_Add3_c;
 
         /* Signum: '<S494>/Sign' */
-        if (rtb_Subtract3_od < 0.0F) {
+        if (rtb_Subtract3_o < 0.0F) {
           rtb_Saturation_n = -1.0F;
-        } else if (rtb_Subtract3_od > 0.0F) {
+        } else if (rtb_Subtract3_o > 0.0F) {
           rtb_Saturation_n = 1.0F;
         } else {
-          rtb_Saturation_n = rtb_Subtract3_od;
+          rtb_Saturation_n = rtb_Subtract3_o;
         }
 
         /* End of Signum: '<S494>/Sign' */
@@ -5263,18 +5313,18 @@ void FMS_step(void)
          *  Sum: '<S494>/Add1'
          *  Sum: '<S494>/Subtract'
          */
-        rtb_Saturation_n = (sqrtf((8.0F * fabsf(rtb_Subtract3_od) +
+        rtb_Saturation_n = (sqrtf((8.0F * fabsf(rtb_Subtract3_o) +
           FMS_ConstB.d_m) * FMS_ConstB.d_m) - FMS_ConstB.d_m) * 0.5F *
           rtb_Saturation_n + rtb_Add3_c;
 
         /* Sum: '<S494>/Add4' */
-        rtb_Add4_d = (rtb_Subtract3_od - rtb_Saturation_n) + rtb_Add3_c;
+        rtb_Add4_d = (rtb_Subtract3_o - rtb_Saturation_n) + rtb_Add3_c;
 
         /* Sum: '<S494>/Add3' */
-        rtb_Add3_c = rtb_Subtract3_od + FMS_ConstB.d_m;
+        rtb_Add3_c = rtb_Subtract3_o + FMS_ConstB.d_m;
 
         /* Sum: '<S494>/Subtract1' */
-        rtb_Subtract3_od -= FMS_ConstB.d_m;
+        rtb_Subtract3_o -= FMS_ConstB.d_m;
 
         /* Signum: '<S494>/Sign1' */
         if (rtb_Add3_c < 0.0F) {
@@ -5288,11 +5338,11 @@ void FMS_step(void)
         /* End of Signum: '<S494>/Sign1' */
 
         /* Signum: '<S494>/Sign2' */
-        if (rtb_Subtract3_od < 0.0F) {
-          rtb_Subtract3_od = -1.0F;
+        if (rtb_Subtract3_o < 0.0F) {
+          rtb_Subtract3_o = -1.0F;
         } else {
-          if (rtb_Subtract3_od > 0.0F) {
-            rtb_Subtract3_od = 1.0F;
+          if (rtb_Subtract3_o > 0.0F) {
+            rtb_Subtract3_o = 1.0F;
           }
         }
 
@@ -5303,7 +5353,7 @@ void FMS_step(void)
          *  Product: '<S494>/Multiply4'
          *  Sum: '<S494>/Subtract2'
          */
-        rtb_Saturation_n += (rtb_Add3_c - rtb_Subtract3_od) * 0.5F * rtb_Add4_d;
+        rtb_Saturation_n += (rtb_Add3_c - rtb_Subtract3_o) * 0.5F * rtb_Add4_d;
 
         /* Update for Delay: '<S497>/cur_waypoint' */
         FMS_DW.icLoad_j1 = 0U;
@@ -5317,36 +5367,36 @@ void FMS_step(void)
         rtb_Add3_c = rtb_Saturation_n - FMS_ConstB.d_m;
 
         /* Sum: '<S494>/Add6' */
-        rtb_Add4_d = rtb_Saturation_n + FMS_ConstB.d_m;
+        rtb_Subtract3_o = rtb_Saturation_n + FMS_ConstB.d_m;
 
         /* Signum: '<S494>/Sign5' incorporates:
          *  Signum: '<S494>/Sign6'
          */
         if (rtb_Saturation_n < 0.0F) {
-          rtb_Gain_hc = -1.0F;
-
-          /* Signum: '<S494>/Sign6' */
           rtb_MathFunction_p_idx_0 = -1.0F;
+
+          /* Signum: '<S494>/Sign6' */
+          rtb_Gain_hc = -1.0F;
         } else if (rtb_Saturation_n > 0.0F) {
-          rtb_Gain_hc = 1.0F;
-
-          /* Signum: '<S494>/Sign6' */
           rtb_MathFunction_p_idx_0 = 1.0F;
-        } else {
-          rtb_Gain_hc = rtb_Saturation_n;
 
           /* Signum: '<S494>/Sign6' */
+          rtb_Gain_hc = 1.0F;
+        } else {
           rtb_MathFunction_p_idx_0 = rtb_Saturation_n;
+
+          /* Signum: '<S494>/Sign6' */
+          rtb_Gain_hc = rtb_Saturation_n;
         }
 
         /* End of Signum: '<S494>/Sign5' */
 
         /* Signum: '<S494>/Sign3' */
-        if (rtb_Add4_d < 0.0F) {
-          rtb_Add4_d = -1.0F;
+        if (rtb_Subtract3_o < 0.0F) {
+          rtb_Subtract3_o = -1.0F;
         } else {
-          if (rtb_Add4_d > 0.0F) {
-            rtb_Add4_d = 1.0F;
+          if (rtb_Subtract3_o > 0.0F) {
+            rtb_Subtract3_o = 1.0F;
           }
         }
 
@@ -5374,8 +5424,8 @@ void FMS_step(void)
          *  Sum: '<S494>/Subtract6'
          */
         FMS_DW.Integrator_DSTATE_m += ((rtb_Saturation_n / FMS_ConstB.d_m -
-          rtb_Gain_hc) * FMS_ConstB.Gain4_a * ((rtb_Add4_d - rtb_Add3_c) * 0.5F)
-          - rtb_MathFunction_p_idx_0 * 9.806F) * 0.004F;
+          rtb_MathFunction_p_idx_0) * FMS_ConstB.Gain4_a * ((rtb_Subtract3_o -
+          rtb_Add3_c) * 0.5F) - rtb_Gain_hc * 9.806F) * 0.004F;
 
         /* End of Outputs for SubSystem: '<S39>/Takeoff' */
         break;
@@ -5449,8 +5499,8 @@ void FMS_step(void)
         rtb_Transpose[8] = FMS_ConstB.VectorConcatenate3_f[2];
 
         /* Saturate: '<S396>/Saturation1' */
-        rtb_Gain_hc = FMS_PARAM.MC_VEL_XY_LIM / 5.0F;
-        rtb_MathFunction_p_idx_0 = -FMS_PARAM.MC_VEL_XY_LIM / 5.0F;
+        rtb_MathFunction_p_idx_0 = FMS_PARAM.MC_VEL_XY_LIM / 5.0F;
+        rtb_Gain_hc = -FMS_PARAM.MC_VEL_XY_LIM / 5.0F;
 
         /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
         /* SignalConversion: '<S400>/TmpSignal ConversionAtMultiplyInport2' incorporates:
@@ -5497,16 +5547,16 @@ void FMS_step(void)
         FMS_Y.FMS_Out.psi_rate_cmd = 0.0F;
 
         /* Saturate: '<S396>/Saturation1' */
-        if (rtb_Add3_c > rtb_Gain_hc) {
-          /* BusAssignment: '<S353>/Bus Assignment1' incorporates:
-           *  Outport: '<Root>/FMS_Out'
-           */
-          FMS_Y.FMS_Out.u_cmd = rtb_Gain_hc;
-        } else if (rtb_Add3_c < rtb_MathFunction_p_idx_0) {
+        if (rtb_Add3_c > rtb_MathFunction_p_idx_0) {
           /* BusAssignment: '<S353>/Bus Assignment1' incorporates:
            *  Outport: '<Root>/FMS_Out'
            */
           FMS_Y.FMS_Out.u_cmd = rtb_MathFunction_p_idx_0;
+        } else if (rtb_Add3_c < rtb_Gain_hc) {
+          /* BusAssignment: '<S353>/Bus Assignment1' incorporates:
+           *  Outport: '<Root>/FMS_Out'
+           */
+          FMS_Y.FMS_Out.u_cmd = rtb_Gain_hc;
         } else {
           /* BusAssignment: '<S353>/Bus Assignment1' incorporates:
            *  Outport: '<Root>/FMS_Out'
@@ -5514,16 +5564,16 @@ void FMS_step(void)
           FMS_Y.FMS_Out.u_cmd = rtb_Add3_c;
         }
 
-        if (rtb_Add4_d > rtb_Gain_hc) {
-          /* BusAssignment: '<S353>/Bus Assignment1' incorporates:
-           *  Outport: '<Root>/FMS_Out'
-           */
-          FMS_Y.FMS_Out.v_cmd = rtb_Gain_hc;
-        } else if (rtb_Add4_d < rtb_MathFunction_p_idx_0) {
+        if (rtb_Add4_d > rtb_MathFunction_p_idx_0) {
           /* BusAssignment: '<S353>/Bus Assignment1' incorporates:
            *  Outport: '<Root>/FMS_Out'
            */
           FMS_Y.FMS_Out.v_cmd = rtb_MathFunction_p_idx_0;
+        } else if (rtb_Add4_d < rtb_Gain_hc) {
+          /* BusAssignment: '<S353>/Bus Assignment1' incorporates:
+           *  Outport: '<Root>/FMS_Out'
+           */
+          FMS_Y.FMS_Out.v_cmd = rtb_Gain_hc;
         } else {
           /* BusAssignment: '<S353>/Bus Assignment1' incorporates:
            *  Outport: '<Root>/FMS_Out'
@@ -5568,16 +5618,16 @@ void FMS_step(void)
          *  DiscreteIntegrator: '<S398>/Integrator1'
          *  Sum: '<S398>/Subtract'
          */
-        rtb_Subtract3_od = (FMS_DW.Integrator1_DSTATE_j - rtb_Saturation_n) +
+        rtb_Subtract3_o = (FMS_DW.Integrator1_DSTATE_j - rtb_Saturation_n) +
           rtb_Add3_c;
 
         /* Signum: '<S399>/Sign' */
-        if (rtb_Subtract3_od < 0.0F) {
+        if (rtb_Subtract3_o < 0.0F) {
           rtb_Saturation_n = -1.0F;
-        } else if (rtb_Subtract3_od > 0.0F) {
+        } else if (rtb_Subtract3_o > 0.0F) {
           rtb_Saturation_n = 1.0F;
         } else {
-          rtb_Saturation_n = rtb_Subtract3_od;
+          rtb_Saturation_n = rtb_Subtract3_o;
         }
 
         /* End of Signum: '<S399>/Sign' */
@@ -5592,18 +5642,18 @@ void FMS_step(void)
          *  Sum: '<S399>/Add1'
          *  Sum: '<S399>/Subtract'
          */
-        rtb_Saturation_n = (sqrtf((8.0F * fabsf(rtb_Subtract3_od) +
-          FMS_ConstB.d_p) * FMS_ConstB.d_p) - FMS_ConstB.d_p) * 0.5F *
+        rtb_Saturation_n = (sqrtf((8.0F * fabsf(rtb_Subtract3_o) +
+          FMS_ConstB.d_pk) * FMS_ConstB.d_pk) - FMS_ConstB.d_pk) * 0.5F *
           rtb_Saturation_n + rtb_Add3_c;
 
         /* Sum: '<S399>/Add4' */
-        rtb_Add4_d = (rtb_Subtract3_od - rtb_Saturation_n) + rtb_Add3_c;
+        rtb_Add4_d = (rtb_Subtract3_o - rtb_Saturation_n) + rtb_Add3_c;
 
         /* Sum: '<S399>/Add3' */
-        rtb_Add3_c = rtb_Subtract3_od + FMS_ConstB.d_p;
+        rtb_Add3_c = rtb_Subtract3_o + FMS_ConstB.d_pk;
 
         /* Sum: '<S399>/Subtract1' */
-        rtb_Subtract3_od -= FMS_ConstB.d_p;
+        rtb_Subtract3_o -= FMS_ConstB.d_pk;
 
         /* Signum: '<S399>/Sign1' */
         if (rtb_Add3_c < 0.0F) {
@@ -5617,11 +5667,11 @@ void FMS_step(void)
         /* End of Signum: '<S399>/Sign1' */
 
         /* Signum: '<S399>/Sign2' */
-        if (rtb_Subtract3_od < 0.0F) {
-          rtb_Subtract3_od = -1.0F;
+        if (rtb_Subtract3_o < 0.0F) {
+          rtb_Subtract3_o = -1.0F;
         } else {
-          if (rtb_Subtract3_od > 0.0F) {
-            rtb_Subtract3_od = 1.0F;
+          if (rtb_Subtract3_o > 0.0F) {
+            rtb_Subtract3_o = 1.0F;
           }
         }
 
@@ -5632,7 +5682,7 @@ void FMS_step(void)
          *  Product: '<S399>/Multiply4'
          *  Sum: '<S399>/Subtract2'
          */
-        rtb_Saturation_n += (rtb_Add3_c - rtb_Subtract3_od) * 0.5F * rtb_Add4_d;
+        rtb_Saturation_n += (rtb_Add3_c - rtb_Subtract3_o) * 0.5F * rtb_Add4_d;
 
         /* Update for DiscreteIntegrator: '<S398>/Integrator1' incorporates:
          *  DiscreteIntegrator: '<S398>/Integrator'
@@ -5640,39 +5690,39 @@ void FMS_step(void)
         FMS_DW.Integrator1_DSTATE_j += 0.004F * FMS_DW.Integrator_DSTATE_d;
 
         /* Sum: '<S399>/Subtract3' */
-        rtb_Add3_c = rtb_Saturation_n - FMS_ConstB.d_p;
+        rtb_Add3_c = rtb_Saturation_n - FMS_ConstB.d_pk;
 
         /* Sum: '<S399>/Add6' */
-        rtb_Add4_d = rtb_Saturation_n + FMS_ConstB.d_p;
+        rtb_Subtract3_o = rtb_Saturation_n + FMS_ConstB.d_pk;
 
         /* Signum: '<S399>/Sign5' incorporates:
          *  Signum: '<S399>/Sign6'
          */
         if (rtb_Saturation_n < 0.0F) {
-          rtb_Gain_hc = -1.0F;
-
-          /* Signum: '<S399>/Sign6' */
           rtb_MathFunction_p_idx_0 = -1.0F;
+
+          /* Signum: '<S399>/Sign6' */
+          rtb_Gain_hc = -1.0F;
         } else if (rtb_Saturation_n > 0.0F) {
-          rtb_Gain_hc = 1.0F;
-
-          /* Signum: '<S399>/Sign6' */
           rtb_MathFunction_p_idx_0 = 1.0F;
-        } else {
-          rtb_Gain_hc = rtb_Saturation_n;
 
           /* Signum: '<S399>/Sign6' */
+          rtb_Gain_hc = 1.0F;
+        } else {
           rtb_MathFunction_p_idx_0 = rtb_Saturation_n;
+
+          /* Signum: '<S399>/Sign6' */
+          rtb_Gain_hc = rtb_Saturation_n;
         }
 
         /* End of Signum: '<S399>/Sign5' */
 
         /* Signum: '<S399>/Sign3' */
-        if (rtb_Add4_d < 0.0F) {
-          rtb_Add4_d = -1.0F;
+        if (rtb_Subtract3_o < 0.0F) {
+          rtb_Subtract3_o = -1.0F;
         } else {
-          if (rtb_Add4_d > 0.0F) {
-            rtb_Add4_d = 1.0F;
+          if (rtb_Subtract3_o > 0.0F) {
+            rtb_Subtract3_o = 1.0F;
           }
         }
 
@@ -5699,9 +5749,9 @@ void FMS_step(void)
          *  Sum: '<S399>/Subtract5'
          *  Sum: '<S399>/Subtract6'
          */
-        FMS_DW.Integrator_DSTATE_d += ((rtb_Saturation_n / FMS_ConstB.d_p -
-          rtb_Gain_hc) * FMS_ConstB.Gain4_e * ((rtb_Add4_d - rtb_Add3_c) * 0.5F)
-          - rtb_MathFunction_p_idx_0 * 9.806F) * 0.004F;
+        FMS_DW.Integrator_DSTATE_d += ((rtb_Saturation_n / FMS_ConstB.d_pk -
+          rtb_MathFunction_p_idx_0) * FMS_ConstB.Gain4_e * ((rtb_Subtract3_o -
+          rtb_Add3_c) * 0.5F) - rtb_Gain_hc * 9.806F) * 0.004F;
 
         /* End of Outputs for SubSystem: '<S39>/Land' */
         break;
@@ -5800,11 +5850,11 @@ void FMS_step(void)
          */
         if (FMS_DW.Delay1_DSTATE_b) {
           /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
-          rtb_Switch2_m = FMS_B.Cmd_In.set_speed;
+          rtb_Add4_d = FMS_B.Cmd_In.set_speed;
 
           /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
         } else {
-          rtb_Switch2_m = FMS_PARAM.MC_CRUISE_SPEED;
+          rtb_Add4_d = FMS_PARAM.MC_CRUISE_SPEED;
         }
 
         /* End of Switch: '<S425>/Switch2' */
@@ -5814,7 +5864,7 @@ void FMS_step(void)
          *  Delay: '<S429>/Delay'
          *  SignalConversion: '<S31>/TmpSignal ConversionAtSignal Copy3Inport1'
          */
-        rtb_Add4_d = FMS_B.Cmd_In.sp_waypoint[0] - FMS_DW.Delay_DSTATE_e[0];
+        rtb_Subtract3_o = FMS_B.Cmd_In.sp_waypoint[0] - FMS_DW.Delay_DSTATE_e[0];
 
         /* Sum: '<S430>/Sum' incorporates:
          *  Inport: '<Root>/INS_Out'
@@ -5828,14 +5878,15 @@ void FMS_step(void)
          *  Delay: '<S429>/Delay'
          *  SignalConversion: '<S31>/TmpSignal ConversionAtSignal Copy3Inport1'
          */
-        rtb_Subtract3_od = FMS_B.Cmd_In.sp_waypoint[1] - FMS_DW.Delay_DSTATE_e[1];
+        rtb_MathFunction_f_idx_0 = FMS_B.Cmd_In.sp_waypoint[1] -
+          FMS_DW.Delay_DSTATE_e[1];
 
         /* Sum: '<S430>/Sum' incorporates:
          *  Inport: '<Root>/INS_Out'
          *  SignalConversion: '<S31>/Signal Copy1'
          *  SignalConversion: '<S31>/TmpSignal ConversionAtSignal Copy3Inport1'
          */
-        rtb_Rem_g = FMS_U.INS_Out.y_R - FMS_B.Cmd_In.sp_waypoint[1];
+        rtb_Transpose_tmp = FMS_U.INS_Out.y_R - FMS_B.Cmd_In.sp_waypoint[1];
 
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
 
@@ -5845,19 +5896,19 @@ void FMS_step(void)
          *  Sum: '<S487>/Sum of Elements'
          */
         rtb_Add3_c = sqrtf(rtb_MathFunction_h_idx_1 * rtb_MathFunction_h_idx_1 +
-                           rtb_Rem_g * rtb_Rem_g);
+                           rtb_Transpose_tmp * rtb_Transpose_tmp);
 
         /* Gain: '<S430>/L1_GAIN' incorporates:
          *  Gain: '<S405>/Gain'
          */
-        rtb_Saturation_n = FMS_PARAM.MC_L1_GAIN * rtb_Switch2_m;
+        rtb_Saturation_n = FMS_PARAM.MC_L1_GAIN * rtb_Add4_d;
 
         /* Switch: '<S430>/Switch' incorporates:
          *  Gain: '<S430>/L1_GAIN'
          *  Sum: '<S430>/Sum2'
          */
         if (rtb_Add3_c - rtb_Saturation_n >= 0.0F) {
-          B = rtb_Switch2_m;
+          B = rtb_Add4_d;
         } else {
           /* Gain: '<S430>/Gain' */
           B = 0.5F * rtb_Add3_c;
@@ -5868,8 +5919,8 @@ void FMS_step(void)
            *  RelationalOperator: '<S485>/UpperRelop'
            *  Switch: '<S485>/Switch'
            */
-          if (B > rtb_Switch2_m) {
-            B = rtb_Switch2_m;
+          if (B > rtb_Add4_d) {
+            B = rtb_Add4_d;
           } else {
             if (B < 0.5F) {
               /* Switch: '<S485>/Switch' incorporates:
@@ -5896,8 +5947,8 @@ void FMS_step(void)
          *  RelationalOperator: '<S486>/UpperRelop'
          *  Switch: '<S486>/Switch'
          */
-        if (FMS_DW.Acceleration_Speed_DSTATE_j > rtb_Switch2_m) {
-          rtb_Integrator1_a = rtb_Switch2_m;
+        if (FMS_DW.Acceleration_Speed_DSTATE_j > rtb_Add4_d) {
+          rtb_Integrator1_a = rtb_Add4_d;
         } else if (FMS_DW.Acceleration_Speed_DSTATE_j < 0.0F) {
           /* Switch: '<S486>/Switch' incorporates:
            *  Constant: '<S430>/Constant2'
@@ -6171,12 +6222,12 @@ void FMS_step(void)
           /* Trigonometry: '<S484>/Trigonometric Function2' incorporates:
            *  Trigonometry: '<S484>/Trigonometric Function'
            */
-          rtb_Rem_g = arm_sin_f32(rtb_MathFunction_p_idx_0);
+          rtb_Transpose_tmp = arm_sin_f32(rtb_MathFunction_p_idx_0);
 
           /* Gain: '<S484>/Gain' incorporates:
            *  Trigonometry: '<S484>/Trigonometric Function2'
            */
-          rtb_Transpose[3] = -rtb_Rem_g;
+          rtb_Transpose[3] = -rtb_Transpose_tmp;
 
           /* SignalConversion: '<S484>/ConcatBufferAtVector Concatenate1In3' incorporates:
            *  Constant: '<S484>/Constant3'
@@ -6184,7 +6235,7 @@ void FMS_step(void)
           rtb_Transpose[2] = 0.0F;
 
           /* Trigonometry: '<S484>/Trigonometric Function' */
-          rtb_Transpose[1] = rtb_Rem_g;
+          rtb_Transpose[1] = rtb_Transpose_tmp;
 
           /* Trigonometry: '<S484>/Trigonometric Function1' */
           rtb_Transpose[0] = rtb_Gain_hc;
@@ -6198,8 +6249,8 @@ void FMS_step(void)
            *  Math: '<S479>/Math Function'
            *  SignalConversion: '<S479>/TmpSignal ConversionAtMath FunctionInport1'
            */
-          rtb_Gain_hc = rtb_Add4_d * rtb_Add4_d + rtb_Subtract3_od *
-            rtb_Subtract3_od;
+          rtb_Gain_hc = rtb_Subtract3_o * rtb_Subtract3_o +
+            rtb_MathFunction_f_idx_0 * rtb_MathFunction_f_idx_0;
 
           /* Math: '<S479>/Math Function1' incorporates:
            *  Sum: '<S479>/Sum of Elements'
@@ -6220,8 +6271,8 @@ void FMS_step(void)
            *  Product: '<S479>/Product'
            */
           if (rtb_MathFunction_p_idx_0 > 0.0F) {
-            rtb_Add3_c = rtb_Add4_d;
-            rtb_MathFunction_f_idx_1 = rtb_Subtract3_od;
+            rtb_Add3_c = rtb_Subtract3_o;
+            rtb_MathFunction_f_idx_1 = rtb_MathFunction_f_idx_0;
           } else {
             rtb_Add3_c = 0.0F;
             rtb_MathFunction_f_idx_1 = 0.0F;
@@ -6236,7 +6287,8 @@ void FMS_step(void)
            */
           rtb_MathFunction_h_idx_1 = FMS_B.Cmd_In.sp_waypoint[0] -
             FMS_B.Cmd_In.cur_waypoint[0];
-          rtb_Rem_g = FMS_B.Cmd_In.sp_waypoint[1] - FMS_B.Cmd_In.cur_waypoint[1];
+          rtb_Transpose_tmp = FMS_B.Cmd_In.sp_waypoint[1] -
+            FMS_B.Cmd_In.cur_waypoint[1];
 
           /* Sum: '<S432>/Sum' incorporates:
            *  Inport: '<Root>/INS_Out'
@@ -6262,8 +6314,8 @@ void FMS_step(void)
           rtb_Gain_hc = sqrtf(rtb_Gain_hc * rtb_Gain_hc +
                               rtb_MathFunction_p_idx_1 *
                               rtb_MathFunction_p_idx_1) / sqrtf
-            (rtb_MathFunction_h_idx_1 * rtb_MathFunction_h_idx_1 + rtb_Rem_g *
-             rtb_Rem_g);
+            (rtb_MathFunction_h_idx_1 * rtb_MathFunction_h_idx_1 +
+             rtb_Transpose_tmp * rtb_Transpose_tmp);
 
           /* Saturate: '<S432>/Saturation' */
           if (rtb_Gain_hc > 1.0F) {
@@ -6413,8 +6465,8 @@ void FMS_step(void)
          *  Math: '<S481>/Math Function'
          *  SignalConversion: '<S481>/TmpSignal ConversionAtMath FunctionInport1'
          */
-        rtb_Gain_hc = rtb_Subtract3_od * rtb_Subtract3_od + rtb_Add4_d *
-          rtb_Add4_d;
+        rtb_Gain_hc = rtb_MathFunction_f_idx_0 * rtb_MathFunction_f_idx_0 +
+          rtb_Subtract3_o * rtb_Subtract3_o;
 
         /* Math: '<S481>/Math Function1' incorporates:
          *  Sum: '<S481>/Sum of Elements'
@@ -6435,8 +6487,8 @@ void FMS_step(void)
          *  Product: '<S481>/Product'
          */
         if (B > 0.0F) {
-          rtb_TmpSignalConversionAtMath_c[0] = rtb_Subtract3_od;
-          rtb_TmpSignalConversionAtMath_c[1] = rtb_Add4_d;
+          rtb_TmpSignalConversionAtMath_c[0] = rtb_MathFunction_f_idx_0;
+          rtb_TmpSignalConversionAtMath_c[1] = rtb_Subtract3_o;
           rtb_TmpSignalConversionAtMath_c[2] = B;
         } else {
           rtb_TmpSignalConversionAtMath_c[0] = 0.0F;
@@ -6480,13 +6532,13 @@ void FMS_step(void)
          */
         if (B > 0.0F) {
           /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
-          rtb_Subtract3_od = FMS_U.INS_Out.vn;
+          rtb_MathFunction_f_idx_0 = FMS_U.INS_Out.vn;
           rtb_MathFunction_f_idx_1 = FMS_U.INS_Out.ve;
 
           /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
           rtb_MathFunction_f_idx_2 = B;
         } else {
-          rtb_Subtract3_od = 0.0F;
+          rtb_MathFunction_f_idx_0 = 0.0F;
           rtb_MathFunction_f_idx_1 = 0.0F;
           rtb_MathFunction_f_idx_2 = 1.0F;
         }
@@ -6508,7 +6560,7 @@ void FMS_step(void)
          *  Math: '<S482>/Math Function'
          *  Sum: '<S429>/Sum1'
          */
-        rtb_Add4_d = rtb_Switch_mp_idx_0 * rtb_Switch_mp_idx_0 +
+        rtb_Subtract3_o = rtb_Switch_mp_idx_0 * rtb_Switch_mp_idx_0 +
           rtb_Switch_mp_idx_1 * rtb_Switch_mp_idx_1;
 
         /* Math: '<S482>/Math Function1' incorporates:
@@ -6517,10 +6569,10 @@ void FMS_step(void)
          * About '<S482>/Math Function1':
          *  Operator: sqrt
          */
-        if (rtb_Add4_d < 0.0F) {
-          B = -sqrtf(fabsf(rtb_Add4_d));
+        if (rtb_Subtract3_o < 0.0F) {
+          B = -sqrtf(fabsf(rtb_Subtract3_o));
         } else {
-          B = sqrtf(rtb_Add4_d);
+          B = sqrtf(rtb_Subtract3_o);
         }
 
         /* End of Math: '<S482>/Math Function1' */
@@ -6560,7 +6612,8 @@ void FMS_step(void)
          */
         rtb_MathFunction_h_idx_1 = FMS_B.Cmd_In.sp_waypoint[0] -
           FMS_DW.Delay_DSTATE_p[0];
-        rtb_Rem_g = FMS_B.Cmd_In.sp_waypoint[1] - FMS_DW.Delay_DSTATE_p[1];
+        rtb_Transpose_tmp = FMS_B.Cmd_In.sp_waypoint[1] - FMS_DW.Delay_DSTATE_p
+          [1];
 
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
 
@@ -6568,8 +6621,8 @@ void FMS_step(void)
          *  Math: '<S421>/Math Function'
          *  Sum: '<S354>/Sum'
          */
-        rtb_Add4_d = rtb_Rem_g * rtb_Rem_g + rtb_MathFunction_h_idx_1 *
-          rtb_MathFunction_h_idx_1;
+        rtb_Subtract3_o = rtb_Transpose_tmp * rtb_Transpose_tmp +
+          rtb_MathFunction_h_idx_1 * rtb_MathFunction_h_idx_1;
 
         /* Math: '<S421>/Math Function1' incorporates:
          *  Sum: '<S421>/Sum of Elements'
@@ -6577,10 +6630,10 @@ void FMS_step(void)
          * About '<S421>/Math Function1':
          *  Operator: sqrt
          */
-        if (rtb_Add4_d < 0.0F) {
-          B = -sqrtf(fabsf(rtb_Add4_d));
+        if (rtb_Subtract3_o < 0.0F) {
+          B = -sqrtf(fabsf(rtb_Subtract3_o));
         } else {
-          B = sqrtf(rtb_Add4_d);
+          B = sqrtf(rtb_Subtract3_o);
         }
 
         /* End of Math: '<S421>/Math Function1' */
@@ -6591,7 +6644,7 @@ void FMS_step(void)
          *  Sum: '<S354>/Sum'
          */
         if (B > 0.0F) {
-          rtb_Switch_f3_idx_0 = rtb_Rem_g;
+          rtb_Switch_f3_idx_0 = rtb_Transpose_tmp;
           rtb_Switch_f3_idx_1 = rtb_MathFunction_h_idx_1;
           rtb_Switch_f3_idx_2 = B;
         } else {
@@ -6603,15 +6656,15 @@ void FMS_step(void)
         /* End of Switch: '<S421>/Switch' */
 
         /* Product: '<S469>/Divide' */
-        rtb_Sum_ff[0] = rtb_Subtract3_od / rtb_MathFunction_f_idx_2;
+        rtb_Sum_ff[0] = rtb_MathFunction_f_idx_0 / rtb_MathFunction_f_idx_2;
         rtb_Sum_ff[1] = rtb_MathFunction_f_idx_1 / rtb_MathFunction_f_idx_2;
 
         /* Sum: '<S472>/Sum of Elements' incorporates:
          *  Math: '<S472>/Math Function'
          *  SignalConversion: '<S472>/TmpSignal ConversionAtMath FunctionInport1'
          */
-        rtb_Add4_d = rtb_Sum_ff[1] * rtb_Sum_ff[1] + rtb_Sum_ff[0] * rtb_Sum_ff
-          [0];
+        rtb_Subtract3_o = rtb_Sum_ff[1] * rtb_Sum_ff[1] + rtb_Sum_ff[0] *
+          rtb_Sum_ff[0];
 
         /* Math: '<S472>/Math Function1' incorporates:
          *  Sum: '<S472>/Sum of Elements'
@@ -6619,10 +6672,10 @@ void FMS_step(void)
          * About '<S472>/Math Function1':
          *  Operator: sqrt
          */
-        if (rtb_Add4_d < 0.0F) {
-          B = -sqrtf(fabsf(rtb_Add4_d));
+        if (rtb_Subtract3_o < 0.0F) {
+          B = -sqrtf(fabsf(rtb_Subtract3_o));
         } else {
-          B = sqrtf(rtb_Add4_d);
+          B = sqrtf(rtb_Subtract3_o);
         }
 
         /* End of Math: '<S472>/Math Function1' */
@@ -6632,11 +6685,11 @@ void FMS_step(void)
          *  Product: '<S472>/Product'
          */
         if (B > 0.0F) {
-          rtb_Subtract3_od = rtb_Sum_ff[1];
+          rtb_MathFunction_f_idx_0 = rtb_Sum_ff[1];
           rtb_MathFunction_f_idx_1 = rtb_Sum_ff[0];
           rtb_MathFunction_f_idx_2 = B;
         } else {
-          rtb_Subtract3_od = 0.0F;
+          rtb_MathFunction_f_idx_0 = 0.0F;
           rtb_MathFunction_f_idx_1 = 0.0F;
           rtb_MathFunction_f_idx_2 = 1.0F;
         }
@@ -6659,20 +6712,21 @@ void FMS_step(void)
          *  Inport: '<Root>/INS_Out'
          *  SignalConversion: '<S31>/Signal Copy1'
          */
-        rtb_Add4_d = rtb_MathFunction_h_idx_1 * rtb_MathFunction_h_idx_1 +
-          rtb_Rem_g * rtb_Rem_g;
+        rtb_Subtract3_o = rtb_MathFunction_h_idx_1 * rtb_MathFunction_h_idx_1 +
+          rtb_Transpose_tmp * rtb_Transpose_tmp;
 
         /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
         B = (rtb_MathFunction_h_idx_1 * (FMS_DW.Delay_DSTATE_p[0] -
-              FMS_U.INS_Out.x_R) + rtb_Rem_g * (FMS_DW.Delay_DSTATE_p[1] -
-              FMS_U.INS_Out.y_R)) * 2.0F;
+              FMS_U.INS_Out.x_R) + rtb_Transpose_tmp * (FMS_DW.Delay_DSTATE_p[1]
+              - FMS_U.INS_Out.y_R)) * 2.0F;
         D = B * B - (((((FMS_U.INS_Out.x_R * FMS_U.INS_Out.x_R +
                          FMS_U.INS_Out.y_R * FMS_U.INS_Out.y_R) +
                         FMS_DW.Delay_DSTATE_p[0] * FMS_DW.Delay_DSTATE_p[0]) +
                        FMS_DW.Delay_DSTATE_p[1] * FMS_DW.Delay_DSTATE_p[1]) -
                       (FMS_U.INS_Out.x_R * FMS_DW.Delay_DSTATE_p[0] +
                        FMS_U.INS_Out.y_R * FMS_DW.Delay_DSTATE_p[1]) * 2.0F) -
-                     rtb_Saturation_n * rtb_Saturation_n) * (4.0F * rtb_Add4_d);
+                     rtb_Saturation_n * rtb_Saturation_n) * (4.0F *
+          rtb_Subtract3_o);
 
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
         rtb_Add3_c = -1.0F;
@@ -6681,24 +6735,24 @@ void FMS_step(void)
         guard1 = false;
         if (D > 0.0F) {
           u1_tmp = sqrtf(D);
-          D = (-B + u1_tmp) / (2.0F * rtb_Add4_d);
-          rtb_Add4_d = (-B - u1_tmp) / (2.0F * rtb_Add4_d);
-          if ((D >= 0.0F) && (D <= 1.0F) && (rtb_Add4_d >= 0.0F) && (rtb_Add4_d <=
-               1.0F)) {
-            rtb_Add3_c = fmaxf(D, rtb_Add4_d);
+          D = (-B + u1_tmp) / (2.0F * rtb_Subtract3_o);
+          rtb_Subtract3_o = (-B - u1_tmp) / (2.0F * rtb_Subtract3_o);
+          if ((D >= 0.0F) && (D <= 1.0F) && (rtb_Subtract3_o >= 0.0F) &&
+              (rtb_Subtract3_o <= 1.0F)) {
+            rtb_Add3_c = fmaxf(D, rtb_Subtract3_o);
             guard1 = true;
           } else if ((D >= 0.0F) && (D <= 1.0F)) {
             rtb_Add3_c = D;
             guard1 = true;
           } else {
-            if ((rtb_Add4_d >= 0.0F) && (rtb_Add4_d <= 1.0F)) {
-              rtb_Add3_c = rtb_Add4_d;
+            if ((rtb_Subtract3_o >= 0.0F) && (rtb_Subtract3_o <= 1.0F)) {
+              rtb_Add3_c = rtb_Subtract3_o;
               guard1 = true;
             }
           }
         } else {
           if (D == 0.0F) {
-            D = -B / (2.0F * rtb_Add4_d);
+            D = -B / (2.0F * rtb_Subtract3_o);
             if ((D >= 0.0F) && (D <= 1.0F)) {
               rtb_Add3_c = D;
               guard1 = true;
@@ -6709,7 +6763,7 @@ void FMS_step(void)
         if (guard1) {
           rtb_MathFunction_p_idx_0 = rtb_MathFunction_h_idx_1 * rtb_Add3_c +
             FMS_DW.Delay_DSTATE_p[0];
-          rtb_MathFunction_p_idx_1 = rtb_Rem_g * rtb_Add3_c +
+          rtb_MathFunction_p_idx_1 = rtb_Transpose_tmp * rtb_Add3_c +
             FMS_DW.Delay_DSTATE_p[1];
         }
 
@@ -6720,14 +6774,15 @@ void FMS_step(void)
          *  SignalConversion: '<S31>/Signal Copy1'
          *  SignalConversion: '<S31>/TmpSignal ConversionAtSignal Copy3Inport1'
          */
-        rtb_Add4_d = ((FMS_U.INS_Out.y_R - FMS_DW.Delay_DSTATE_p[1]) * rtb_Rem_g
-                      + (FMS_U.INS_Out.x_R - FMS_DW.Delay_DSTATE_p[0]) *
-                      rtb_MathFunction_h_idx_1) / (rtb_MathFunction_h_idx_1 *
-          rtb_MathFunction_h_idx_1 + rtb_Rem_g * rtb_Rem_g);
+        rtb_Subtract3_o = ((FMS_U.INS_Out.y_R - FMS_DW.Delay_DSTATE_p[1]) *
+                           rtb_Transpose_tmp + (FMS_U.INS_Out.x_R -
+          FMS_DW.Delay_DSTATE_p[0]) * rtb_MathFunction_h_idx_1) /
+          (rtb_MathFunction_h_idx_1 * rtb_MathFunction_h_idx_1 +
+           rtb_Transpose_tmp * rtb_Transpose_tmp);
 
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
-        rtb_FixPtRelationalOperator_me = (rtb_Add4_d <= 0.0F);
-        rtb_LogicalOperator_a4 = (rtb_Add4_d >= 1.0F);
+        rtb_FixPtRelationalOperator_me = (rtb_Subtract3_o <= 0.0F);
+        rtb_LogicalOperator_a4 = (rtb_Subtract3_o >= 1.0F);
         if (rtb_FixPtRelationalOperator_me) {
           D = FMS_DW.Delay_DSTATE_p[0];
         } else if (rtb_LogicalOperator_a4) {
@@ -6736,7 +6791,8 @@ void FMS_step(void)
 
           /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
         } else {
-          D = rtb_Add4_d * rtb_MathFunction_h_idx_1 + FMS_DW.Delay_DSTATE_p[0];
+          D = rtb_Subtract3_o * rtb_MathFunction_h_idx_1 +
+            FMS_DW.Delay_DSTATE_p[0];
         }
 
         /* Switch: '<S427>/Switch1' incorporates:
@@ -6767,7 +6823,8 @@ void FMS_step(void)
 
               /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
             } else {
-              rtb_Sum_ff[1] = rtb_Add4_d * rtb_Rem_g + FMS_DW.Delay_DSTATE_p[1];
+              rtb_Sum_ff[1] = rtb_Subtract3_o * rtb_Transpose_tmp +
+                FMS_DW.Delay_DSTATE_p[1];
             }
           }
 
@@ -6781,11 +6838,11 @@ void FMS_step(void)
          *  Inport: '<Root>/INS_Out'
          *  SignalConversion: '<S31>/Signal Copy1'
          */
-        rtb_Rem_g = rtb_Sum_ff[0] - FMS_U.INS_Out.x_R;
+        rtb_Transpose_tmp = rtb_Sum_ff[0] - FMS_U.INS_Out.x_R;
 
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
-        rtb_Sum_ff[0] = rtb_Rem_g;
-        rtb_Add3_c = rtb_Rem_g * rtb_Rem_g;
+        rtb_Sum_ff[0] = rtb_Transpose_tmp;
+        rtb_Add3_c = rtb_Transpose_tmp * rtb_Transpose_tmp;
 
         /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
         /* Sum: '<S428>/Subtract' incorporates:
@@ -6793,19 +6850,19 @@ void FMS_step(void)
          *  Math: '<S470>/Math Function'
          *  SignalConversion: '<S31>/Signal Copy1'
          */
-        rtb_Rem_g = rtb_Sum_ff[1] - FMS_U.INS_Out.y_R;
+        rtb_Transpose_tmp = rtb_Sum_ff[1] - FMS_U.INS_Out.y_R;
 
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
 
         /* Math: '<S470>/Math Function' incorporates:
          *  Math: '<S468>/Square'
          */
-        rtb_Add4_d = rtb_Rem_g * rtb_Rem_g;
+        rtb_Subtract3_o = rtb_Transpose_tmp * rtb_Transpose_tmp;
 
         /* Sum: '<S470>/Sum of Elements' incorporates:
          *  Math: '<S470>/Math Function'
          */
-        rtb_MathFunction_p_idx_0 = rtb_Add4_d + rtb_Add3_c;
+        rtb_MathFunction_p_idx_0 = rtb_Subtract3_o + rtb_Add3_c;
 
         /* Math: '<S470>/Math Function1' incorporates:
          *  Sum: '<S470>/Sum of Elements'
@@ -6827,7 +6884,7 @@ void FMS_step(void)
          */
         if (B > 0.0F) {
           rtb_MatrixConcatenate3[0] = rtb_Sum_ff[0];
-          rtb_MatrixConcatenate3[1] = rtb_Rem_g;
+          rtb_MatrixConcatenate3[1] = rtb_Transpose_tmp;
           rtb_MatrixConcatenate3[2] = B;
         } else {
           rtb_MatrixConcatenate3[0] = 0.0F;
@@ -6897,7 +6954,7 @@ void FMS_step(void)
         /* Product: '<S481>/Divide' */
         rtb_Switch_mp_idx_0 = rtb_TmpSignalConversionAtMath_c[0] /
           rtb_TmpSignalConversionAtMath_c[2];
-        rtb_Sum_ff[0] = rtb_Subtract3_od / rtb_MathFunction_f_idx_2;
+        rtb_Sum_ff[0] = rtb_MathFunction_f_idx_0 / rtb_MathFunction_f_idx_2;
 
         /* Product: '<S473>/Divide' incorporates:
          *  Product: '<S472>/Divide'
@@ -6906,13 +6963,13 @@ void FMS_step(void)
           rtb_MatrixConcatenate3[2];
 
         /* Product: '<S472>/Divide' */
-        rtb_Rem_g = rtb_MathFunction_f_idx_1 / rtb_MathFunction_f_idx_2;
+        rtb_Transpose_tmp = rtb_MathFunction_f_idx_1 / rtb_MathFunction_f_idx_2;
 
         /* Product: '<S421>/Divide' */
         rtb_MathFunction_p_idx_1 = rtb_Switch_f3_idx_1 / rtb_Switch_f3_idx_2;
 
         /* Product: '<S482>/Divide' */
-        rtb_Subtract3_od = rtb_Switch_mp_idx_1 / rtb_Switch_mp_idx_2;
+        rtb_MathFunction_f_idx_0 = rtb_Switch_mp_idx_1 / rtb_Switch_mp_idx_2;
 
         /* Product: '<S481>/Divide' */
         rtb_MathFunction_f_idx_1 = rtb_TmpSignalConversionAtMath_c[1] /
@@ -6922,7 +6979,7 @@ void FMS_step(void)
          *  Product: '<S480>/Multiply'
          *  Product: '<S480>/Multiply1'
          */
-        B = D * rtb_MathFunction_f_idx_1 - rtb_Subtract3_od *
+        B = D * rtb_MathFunction_f_idx_1 - rtb_MathFunction_f_idx_0 *
           rtb_Switch_mp_idx_0;
 
         /* Signum: '<S476>/Sign1' */
@@ -6946,24 +7003,24 @@ void FMS_step(void)
         /* End of Switch: '<S476>/Switch2' */
 
         /* DotProduct: '<S476>/Dot Product' */
-        rtb_Subtract3_od = rtb_Switch_mp_idx_0 * D + rtb_MathFunction_f_idx_1 *
-          rtb_Subtract3_od;
+        rtb_MathFunction_f_idx_0 = rtb_Switch_mp_idx_0 * D +
+          rtb_MathFunction_f_idx_1 * rtb_MathFunction_f_idx_0;
 
         /* Trigonometry: '<S476>/Acos' incorporates:
          *  DotProduct: '<S476>/Dot Product'
          */
-        if (rtb_Subtract3_od > 1.0F) {
-          rtb_Subtract3_od = 1.0F;
+        if (rtb_MathFunction_f_idx_0 > 1.0F) {
+          rtb_MathFunction_f_idx_0 = 1.0F;
         } else {
-          if (rtb_Subtract3_od < -1.0F) {
-            rtb_Subtract3_od = -1.0F;
+          if (rtb_MathFunction_f_idx_0 < -1.0F) {
+            rtb_MathFunction_f_idx_0 = -1.0F;
           }
         }
 
         /* Product: '<S476>/Multiply' incorporates:
          *  Trigonometry: '<S476>/Acos'
          */
-        B *= acosf(rtb_Subtract3_od);
+        B *= acosf(rtb_MathFunction_f_idx_0);
 
         /* Abs: '<S429>/Abs' */
         B = fabsf(B);
@@ -6975,24 +7032,25 @@ void FMS_step(void)
         FMS_DW.Delay1_DSTATE_b = (B > 1.57079637F);
 
         /* Sqrt: '<S467>/Sqrt' */
-        rtb_Subtract3_od = sqrtf(rtb_Gain_hc);
+        rtb_MathFunction_f_idx_0 = sqrtf(rtb_Gain_hc);
 
         /* Math: '<S428>/Square' */
-        rtb_MathFunction_f_idx_1 = rtb_Subtract3_od * rtb_Subtract3_od;
+        rtb_MathFunction_f_idx_1 = rtb_MathFunction_f_idx_0 *
+          rtb_MathFunction_f_idx_0;
 
         /* Sum: '<S471>/Subtract' incorporates:
          *  Product: '<S471>/Multiply'
          *  Product: '<S471>/Multiply1'
          */
-        rtb_Subtract3_od = rtb_MathFunction_h_idx_0 * rtb_Rem_g -
-          rtb_MathFunction_h_idx_1 * rtb_Sum_ff[0];
+        rtb_MathFunction_f_idx_0 = rtb_MathFunction_h_idx_0 * rtb_Transpose_tmp
+          - rtb_MathFunction_h_idx_1 * rtb_Sum_ff[0];
 
         /* Signum: '<S466>/Sign1' */
-        if (rtb_Subtract3_od < 0.0F) {
-          rtb_Subtract3_od = -1.0F;
+        if (rtb_MathFunction_f_idx_0 < 0.0F) {
+          rtb_MathFunction_f_idx_0 = -1.0F;
         } else {
-          if (rtb_Subtract3_od > 0.0F) {
-            rtb_Subtract3_od = 1.0F;
+          if (rtb_MathFunction_f_idx_0 > 0.0F) {
+            rtb_MathFunction_f_idx_0 = 1.0F;
           }
         }
 
@@ -7001,38 +7059,38 @@ void FMS_step(void)
         /* Switch: '<S466>/Switch2' incorporates:
          *  Constant: '<S466>/Constant4'
          */
-        if (rtb_Subtract3_od == 0.0F) {
-          rtb_Subtract3_od = 1.0F;
+        if (rtb_MathFunction_f_idx_0 == 0.0F) {
+          rtb_MathFunction_f_idx_0 = 1.0F;
         }
 
         /* End of Switch: '<S466>/Switch2' */
 
         /* DotProduct: '<S466>/Dot Product' */
-        rtb_Rem_g = rtb_Sum_ff[0] * rtb_MathFunction_h_idx_0 + rtb_Rem_g *
-          rtb_MathFunction_h_idx_1;
+        rtb_Transpose_tmp = rtb_Sum_ff[0] * rtb_MathFunction_h_idx_0 +
+          rtb_Transpose_tmp * rtb_MathFunction_h_idx_1;
 
         /* Trigonometry: '<S466>/Acos' incorporates:
          *  DotProduct: '<S466>/Dot Product'
          */
-        if (rtb_Rem_g > 1.0F) {
-          rtb_Rem_g = 1.0F;
+        if (rtb_Transpose_tmp > 1.0F) {
+          rtb_Transpose_tmp = 1.0F;
         } else {
-          if (rtb_Rem_g < -1.0F) {
-            rtb_Rem_g = -1.0F;
+          if (rtb_Transpose_tmp < -1.0F) {
+            rtb_Transpose_tmp = -1.0F;
           }
         }
 
         /* Product: '<S466>/Multiply' incorporates:
          *  Trigonometry: '<S466>/Acos'
          */
-        rtb_Subtract3_od *= acosf(rtb_Rem_g);
+        rtb_MathFunction_f_idx_0 *= acosf(rtb_Transpose_tmp);
 
         /* Saturate: '<S428>/Saturation' */
-        if (rtb_Subtract3_od > 1.57079637F) {
-          rtb_Subtract3_od = 1.57079637F;
+        if (rtb_MathFunction_f_idx_0 > 1.57079637F) {
+          rtb_MathFunction_f_idx_0 = 1.57079637F;
         } else {
-          if (rtb_Subtract3_od < -1.57079637F) {
-            rtb_Subtract3_od = -1.57079637F;
+          if (rtb_MathFunction_f_idx_0 < -1.57079637F) {
+            rtb_MathFunction_f_idx_0 = -1.57079637F;
           }
         }
 
@@ -7044,8 +7102,8 @@ void FMS_step(void)
          *  RelationalOperator: '<S478>/UpperRelop'
          *  Switch: '<S478>/Switch'
          */
-        if (rtb_Integrator1_a > rtb_Switch2_m) {
-          rtb_Integrator1_a = rtb_Switch2_m;
+        if (rtb_Integrator1_a > rtb_Add4_d) {
+          rtb_Integrator1_a = rtb_Add4_d;
         } else {
           if (rtb_Integrator1_a < 0.5F) {
             /* Switch: '<S478>/Switch' incorporates:
@@ -7068,17 +7126,17 @@ void FMS_step(void)
          *  Sum: '<S468>/Sum of Elements'
          *  Trigonometry: '<S428>/Sin'
          */
-        rtb_Subtract3_od = 2.0F * rtb_MathFunction_f_idx_1 * arm_sin_f32
-          (rtb_Subtract3_od) / fminf(rtb_Saturation_n, fmaxf(sqrtf(rtb_Add4_d +
-          rtb_Add3_c), 0.5F)) / rtb_Integrator1_a;
+        rtb_MathFunction_f_idx_0 = 2.0F * rtb_MathFunction_f_idx_1 * arm_sin_f32
+          (rtb_MathFunction_f_idx_0) / fminf(rtb_Saturation_n, fmaxf(sqrtf
+          (rtb_Subtract3_o + rtb_Add3_c), 0.5F)) / rtb_Integrator1_a;
 
         /* Saturate: '<S429>/Saturation' */
-        if (rtb_Subtract3_od > 0.314159274F) {
+        if (rtb_MathFunction_f_idx_0 > 0.314159274F) {
           rtb_Saturation_n = 0.314159274F;
-        } else if (rtb_Subtract3_od < -0.314159274F) {
+        } else if (rtb_MathFunction_f_idx_0 < -0.314159274F) {
           rtb_Saturation_n = -0.314159274F;
         } else {
-          rtb_Saturation_n = rtb_Subtract3_od;
+          rtb_Saturation_n = rtb_MathFunction_f_idx_0;
         }
 
         /* End of Saturate: '<S429>/Saturation' */
@@ -7087,15 +7145,15 @@ void FMS_step(void)
          *  Product: '<S419>/Multiply'
          *  Product: '<S419>/Multiply1'
          */
-        rtb_Subtract3_od = rtb_MathFunction_p_idx_0 * FMS_ConstB.Divide[1] -
-          rtb_MathFunction_p_idx_1 * FMS_ConstB.Divide[0];
+        rtb_MathFunction_f_idx_0 = rtb_MathFunction_p_idx_0 * FMS_ConstB.Divide
+          [1] - rtb_MathFunction_p_idx_1 * FMS_ConstB.Divide[0];
 
         /* Signum: '<S408>/Sign1' */
-        if (rtb_Subtract3_od < 0.0F) {
-          rtb_Subtract3_od = -1.0F;
+        if (rtb_MathFunction_f_idx_0 < 0.0F) {
+          rtb_MathFunction_f_idx_0 = -1.0F;
         } else {
-          if (rtb_Subtract3_od > 0.0F) {
-            rtb_Subtract3_od = 1.0F;
+          if (rtb_MathFunction_f_idx_0 > 0.0F) {
+            rtb_MathFunction_f_idx_0 = 1.0F;
           }
         }
 
@@ -7104,8 +7162,8 @@ void FMS_step(void)
         /* Switch: '<S408>/Switch2' incorporates:
          *  Constant: '<S408>/Constant4'
          */
-        if (rtb_Subtract3_od == 0.0F) {
-          rtb_Subtract3_od = 1.0F;
+        if (rtb_MathFunction_f_idx_0 == 0.0F) {
+          rtb_MathFunction_f_idx_0 = 1.0F;
         }
 
         /* End of Switch: '<S408>/Switch2' */
@@ -7128,14 +7186,15 @@ void FMS_step(void)
         /* Product: '<S408>/Multiply' incorporates:
          *  Trigonometry: '<S408>/Acos'
          */
-        rtb_Subtract3_od *= acosf(rtb_Add3_c);
+        rtb_MathFunction_f_idx_0 *= acosf(rtb_Add3_c);
 
         /* Math: '<S411>/Rem' incorporates:
          *  Constant: '<S411>/Constant1'
          *  Delay: '<S407>/Delay'
          *  Sum: '<S407>/Sum2'
          */
-        B = rt_remf(rtb_Subtract3_od - FMS_DW.Delay_DSTATE_a, 6.28318548F);
+        B = rt_remf(rtb_MathFunction_f_idx_0 - FMS_DW.Delay_DSTATE_a,
+                    6.28318548F);
 
         /* Switch: '<S411>/Switch' incorporates:
          *  Abs: '<S411>/Abs'
@@ -7176,15 +7235,15 @@ void FMS_step(void)
          *  DiscreteIntegrator: '<S410>/Integrator1'
          *  Sum: '<S410>/Subtract'
          */
-        rtb_Add4_d = (FMS_DW.Integrator1_DSTATE_e - rtb_Add3_c) + B;
+        rtb_Subtract3_o = (FMS_DW.Integrator1_DSTATE_e - rtb_Add3_c) + B;
 
         /* Signum: '<S416>/Sign' */
-        if (rtb_Add4_d < 0.0F) {
+        if (rtb_Subtract3_o < 0.0F) {
           rtb_Add3_c = -1.0F;
-        } else if (rtb_Add4_d > 0.0F) {
+        } else if (rtb_Subtract3_o > 0.0F) {
           rtb_Add3_c = 1.0F;
         } else {
-          rtb_Add3_c = rtb_Add4_d;
+          rtb_Add3_c = rtb_Subtract3_o;
         }
 
         /* End of Signum: '<S416>/Sign' */
@@ -7199,18 +7258,18 @@ void FMS_step(void)
          *  Sum: '<S416>/Add1'
          *  Sum: '<S416>/Subtract'
          */
-        rtb_MathFunction_h_idx_0 = (sqrtf((8.0F * fabsf(rtb_Add4_d) +
+        rtb_MathFunction_h_idx_0 = (sqrtf((8.0F * fabsf(rtb_Subtract3_o) +
           FMS_ConstB.d_l) * FMS_ConstB.d_l) - FMS_ConstB.d_l) * 0.5F *
           rtb_Add3_c + B;
 
         /* Sum: '<S416>/Add4' */
-        rtb_Switch2_m = (rtb_Add4_d - rtb_MathFunction_h_idx_0) + B;
+        rtb_Add4_d = (rtb_Subtract3_o - rtb_MathFunction_h_idx_0) + B;
 
         /* Sum: '<S416>/Add3' */
-        rtb_Add3_c = rtb_Add4_d + FMS_ConstB.d_l;
+        rtb_Add3_c = rtb_Subtract3_o + FMS_ConstB.d_l;
 
         /* Sum: '<S416>/Subtract1' */
-        rtb_Add4_d -= FMS_ConstB.d_l;
+        rtb_Subtract3_o -= FMS_ConstB.d_l;
 
         /* Signum: '<S416>/Sign1' */
         if (rtb_Add3_c < 0.0F) {
@@ -7224,11 +7283,11 @@ void FMS_step(void)
         /* End of Signum: '<S416>/Sign1' */
 
         /* Signum: '<S416>/Sign2' */
-        if (rtb_Add4_d < 0.0F) {
-          rtb_Add4_d = -1.0F;
+        if (rtb_Subtract3_o < 0.0F) {
+          rtb_Subtract3_o = -1.0F;
         } else {
-          if (rtb_Add4_d > 0.0F) {
-            rtb_Add4_d = 1.0F;
+          if (rtb_Subtract3_o > 0.0F) {
+            rtb_Subtract3_o = 1.0F;
           }
         }
 
@@ -7239,17 +7298,17 @@ void FMS_step(void)
          *  Product: '<S416>/Multiply4'
          *  Sum: '<S416>/Subtract2'
          */
-        rtb_MathFunction_h_idx_0 += (rtb_Add3_c - rtb_Add4_d) * 0.5F *
-          rtb_Switch2_m;
+        rtb_MathFunction_h_idx_0 += (rtb_Add3_c - rtb_Subtract3_o) * 0.5F *
+          rtb_Add4_d;
 
         /* Sum: '<S416>/Add6' */
         rtb_Add3_c = rtb_MathFunction_h_idx_0 + FMS_ConstB.d_l;
 
         /* Sum: '<S416>/Subtract3' */
-        rtb_Add4_d = rtb_MathFunction_h_idx_0 - FMS_ConstB.d_l;
+        rtb_Subtract3_o = rtb_MathFunction_h_idx_0 - FMS_ConstB.d_l;
 
         /* Product: '<S416>/Divide' */
-        rtb_Switch2_m = rtb_MathFunction_h_idx_0 / FMS_ConstB.d_l;
+        rtb_Add4_d = rtb_MathFunction_h_idx_0 / FMS_ConstB.d_l;
 
         /* Signum: '<S416>/Sign5' incorporates:
          *  Signum: '<S416>/Sign6'
@@ -7258,17 +7317,17 @@ void FMS_step(void)
           rtb_Integrator1_a = -1.0F;
 
           /* Signum: '<S416>/Sign6' */
-          rtb_Gain_hc = -1.0F;
+          rtb_MathFunction_p_idx_0 = -1.0F;
         } else if (rtb_MathFunction_h_idx_0 > 0.0F) {
           rtb_Integrator1_a = 1.0F;
 
           /* Signum: '<S416>/Sign6' */
-          rtb_Gain_hc = 1.0F;
+          rtb_MathFunction_p_idx_0 = 1.0F;
         } else {
           rtb_Integrator1_a = rtb_MathFunction_h_idx_0;
 
           /* Signum: '<S416>/Sign6' */
-          rtb_Gain_hc = rtb_MathFunction_h_idx_0;
+          rtb_MathFunction_p_idx_0 = rtb_MathFunction_h_idx_0;
         }
 
         /* End of Signum: '<S416>/Sign5' */
@@ -7278,14 +7337,14 @@ void FMS_step(void)
          *  Inport: '<Root>/INS_Out'
          *  SignalConversion: '<S31>/Signal Copy1'
          */
-        rtb_Subtract3_od -= FMS_U.INS_Out.psi;
+        rtb_MathFunction_f_idx_0 -= FMS_U.INS_Out.psi;
 
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
 
         /* Math: '<S412>/Rem' incorporates:
          *  Constant: '<S412>/Constant1'
          */
-        rtb_MathFunction_h_idx_0 = rt_remf(rtb_Subtract3_od, 6.28318548F);
+        rtb_MathFunction_h_idx_0 = rt_remf(rtb_MathFunction_f_idx_0, 6.28318548F);
 
         /* Switch: '<S412>/Switch' incorporates:
          *  Abs: '<S412>/Abs'
@@ -7298,15 +7357,15 @@ void FMS_step(void)
         if (fabsf(rtb_MathFunction_h_idx_0) > 3.14159274F) {
           /* Signum: '<S412>/Sign' */
           if (rtb_MathFunction_h_idx_0 < 0.0F) {
-            rtb_Subtract3_od = -1.0F;
+            rtb_MathFunction_f_idx_0 = -1.0F;
           } else if (rtb_MathFunction_h_idx_0 > 0.0F) {
-            rtb_Subtract3_od = 1.0F;
+            rtb_MathFunction_f_idx_0 = 1.0F;
           } else {
-            rtb_Subtract3_od = rtb_MathFunction_h_idx_0;
+            rtb_MathFunction_f_idx_0 = rtb_MathFunction_h_idx_0;
           }
 
           /* End of Signum: '<S412>/Sign' */
-          rtb_MathFunction_h_idx_0 -= 6.28318548F * rtb_Subtract3_od;
+          rtb_MathFunction_h_idx_0 -= 6.28318548F * rtb_MathFunction_f_idx_0;
         }
 
         /* End of Switch: '<S412>/Switch' */
@@ -7368,11 +7427,11 @@ void FMS_step(void)
         /* End of Signum: '<S416>/Sign3' */
 
         /* Signum: '<S416>/Sign4' */
-        if (rtb_Add4_d < 0.0F) {
-          rtb_Add4_d = -1.0F;
+        if (rtb_Subtract3_o < 0.0F) {
+          rtb_Subtract3_o = -1.0F;
         } else {
-          if (rtb_Add4_d > 0.0F) {
-            rtb_Add4_d = 1.0F;
+          if (rtb_Subtract3_o > 0.0F) {
+            rtb_Subtract3_o = 1.0F;
           }
         }
 
@@ -7387,9 +7446,9 @@ void FMS_step(void)
          *  Sum: '<S416>/Subtract5'
          *  Sum: '<S416>/Subtract6'
          */
-        FMS_DW.Integrator_DSTATE_bs += ((rtb_Switch2_m - rtb_Integrator1_a) *
-          FMS_ConstB.Gain4_n * ((rtb_Add3_c - rtb_Add4_d) * 0.5F) - rtb_Gain_hc *
-          1.04719758F) * 0.004F;
+        FMS_DW.Integrator_DSTATE_bs += ((rtb_Add4_d - rtb_Integrator1_a) *
+          FMS_ConstB.Gain4_n * ((rtb_Add3_c - rtb_Subtract3_o) * 0.5F) -
+          rtb_MathFunction_p_idx_0 * 1.04719758F) * 0.004F;
         if (FMS_DW.Integrator_DSTATE_bs >= FMS_PARAM.MC_YAWRATE_LIM) {
           FMS_DW.Integrator_DSTATE_bs = FMS_PARAM.MC_YAWRATE_LIM;
         } else {
@@ -8142,7 +8201,7 @@ void FMS_step(void)
            *  SignalConversion: '<S31>/Signal Copy1'
            *  Sum: '<S311>/Sum1'
            */
-          rtb_Switch2_m = ((FMS_U.Auto_Cmd.cmd_mask & 128U) > 0U) ||
+          rtb_Add4_d = ((FMS_U.Auto_Cmd.cmd_mask & 128U) > 0U) ||
             ((FMS_U.Auto_Cmd.cmd_mask & 1024U) > 0U) ? rtb_Saturation_n -
             FMS_U.INS_Out.x_R : 0.0F;
 
@@ -8223,7 +8282,7 @@ void FMS_step(void)
             rtb_MatrixConcatenate3[rtb_Compare_bv_0] =
               rtb_Transpose[rtb_Compare_bv_0 + 6] * rtb_MathFunction_f_idx_1 +
               (rtb_Transpose[rtb_Compare_bv_0 + 3] * rtb_Integrator1_a +
-               rtb_Transpose[rtb_Compare_bv_0] * rtb_Switch2_m);
+               rtb_Transpose[rtb_Compare_bv_0] * rtb_Add4_d);
           }
           break;
 
@@ -8301,7 +8360,7 @@ void FMS_step(void)
            *  SignalConversion: '<S31>/Signal Copy1'
            *  Sum: '<S313>/Sum1'
            */
-          rtb_Switch2_m = ((FMS_U.Auto_Cmd.cmd_mask & 128U) > 0U) ||
+          rtb_Add4_d = ((FMS_U.Auto_Cmd.cmd_mask & 128U) > 0U) ||
             ((FMS_U.Auto_Cmd.cmd_mask & 1024U) > 0U) ? (rtb_Saturation_n -
             FMS_U.INS_Out.x_R) + FMS_DW.home[0] : 0.0F;
 
@@ -8379,7 +8438,7 @@ void FMS_step(void)
             rtb_MatrixConcatenate3[rtb_Compare_bv_0] =
               rtb_Transpose[rtb_Compare_bv_0 + 6] * rtb_MathFunction_f_idx_1 +
               (rtb_Transpose[rtb_Compare_bv_0 + 3] * rtb_Integrator1_a +
-               rtb_Transpose[rtb_Compare_bv_0] * rtb_Switch2_m);
+               rtb_Transpose[rtb_Compare_bv_0] * rtb_Add4_d);
           }
           break;
 
@@ -8408,12 +8467,12 @@ void FMS_step(void)
            *  Gain: '<S322>/Gain'
            *  Trigonometry: '<S324>/Trigonometric Function'
            */
-          rtb_Rem_g = arm_sin_f32(rtb_Saturation_n);
+          rtb_Transpose_tmp = arm_sin_f32(rtb_Saturation_n);
 
           /* Gain: '<S324>/Gain' incorporates:
            *  Trigonometry: '<S324>/Trigonometric Function2'
            */
-          rtb_Transpose[3] = -rtb_Rem_g;
+          rtb_Transpose[3] = -rtb_Transpose_tmp;
 
           /* SignalConversion: '<S324>/ConcatBufferAtVector Concatenate1In3' incorporates:
            *  Constant: '<S324>/Constant3'
@@ -8421,7 +8480,7 @@ void FMS_step(void)
           rtb_Transpose[2] = 0.0F;
 
           /* Trigonometry: '<S324>/Trigonometric Function' */
-          rtb_Transpose[1] = rtb_Rem_g;
+          rtb_Transpose[1] = rtb_Transpose_tmp;
 
           /* Trigonometry: '<S324>/Trigonometric Function1' */
           rtb_Transpose[0] = rtb_Gain_hc;
@@ -8523,7 +8582,7 @@ void FMS_step(void)
            *  Inport: '<Root>/INS_Out'
            *  SignalConversion: '<S31>/Signal Copy1'
            */
-          rtb_Switch2_m = FMS_U.INS_Out.x_R - FMS_DW.home[0];
+          rtb_Add4_d = FMS_U.INS_Out.x_R - FMS_DW.home[0];
           rtb_Integrator1_a = FMS_U.INS_Out.y_R - FMS_DW.home[1];
           rtb_MathFunction_f_idx_1 = -FMS_U.INS_Out.h_R - (-FMS_DW.home[2]);
 
@@ -8566,7 +8625,7 @@ void FMS_step(void)
               tmp_2[rtb_Compare_bv_0] ? rtb_Saturation_n -
               ((rtb_VectorConcatenate_e[rtb_Compare_bv_0 + 3] *
                 rtb_Integrator1_a + rtb_VectorConcatenate_e[rtb_Compare_bv_0] *
-                rtb_Switch2_m) + rtb_VectorConcatenate_e[rtb_Compare_bv_0 + 6] *
+                rtb_Add4_d) + rtb_VectorConcatenate_e[rtb_Compare_bv_0 + 6] *
                rtb_MathFunction_f_idx_1) : 0.0F;
           }
 
@@ -8669,7 +8728,7 @@ void FMS_step(void)
            *  S-Function (sfix_bitop): '<S248>/ay_cmd valid'
            *  S-Function (sfix_bitop): '<S248>/az_cmd valid'
            */
-          rtb_Switch2_m = (FMS_U.Auto_Cmd.cmd_mask & 65536U) > 0U ?
+          rtb_Add4_d = (FMS_U.Auto_Cmd.cmd_mask & 65536U) > 0U ?
             FMS_U.Auto_Cmd.ax_cmd : 0.0F;
           rtb_Integrator1_a = (FMS_U.Auto_Cmd.cmd_mask & 131072U) > 0U ?
             FMS_U.Auto_Cmd.ay_cmd : 0.0F;
@@ -8679,7 +8738,7 @@ void FMS_step(void)
             rtb_TmpSignalConversionAtMath_c[rtb_Compare_bv_0] =
               rtb_Transpose[rtb_Compare_bv_0 + 6] * rtb_MathFunction_f_idx_1 +
               (rtb_Transpose[rtb_Compare_bv_0 + 3] * rtb_Integrator1_a +
-               rtb_Transpose[rtb_Compare_bv_0] * rtb_Switch2_m);
+               rtb_Transpose[rtb_Compare_bv_0] * rtb_Add4_d);
           }
           break;
 
@@ -8691,7 +8750,7 @@ void FMS_step(void)
            *  S-Function (sfix_bitop): '<S248>/ay_cmd valid'
            *  S-Function (sfix_bitop): '<S248>/az_cmd valid'
            */
-          rtb_Switch2_m = (FMS_U.Auto_Cmd.cmd_mask & 65536U) > 0U ?
+          rtb_Add4_d = (FMS_U.Auto_Cmd.cmd_mask & 65536U) > 0U ?
             FMS_U.Auto_Cmd.ax_cmd : 0.0F;
           rtb_Integrator1_a = (FMS_U.Auto_Cmd.cmd_mask & 131072U) > 0U ?
             FMS_U.Auto_Cmd.ay_cmd : 0.0F;
@@ -8701,7 +8760,7 @@ void FMS_step(void)
             rtb_TmpSignalConversionAtMath_c[rtb_Compare_bv_0] =
               rtb_Transpose[rtb_Compare_bv_0 + 6] * rtb_MathFunction_f_idx_1 +
               (rtb_Transpose[rtb_Compare_bv_0 + 3] * rtb_Integrator1_a +
-               rtb_Transpose[rtb_Compare_bv_0] * rtb_Switch2_m);
+               rtb_Transpose[rtb_Compare_bv_0] * rtb_Add4_d);
           }
           break;
 
@@ -8753,7 +8812,7 @@ void FMS_step(void)
            *  RelationalOperator: '<S251>/Compare'
            *  S-Function (sfix_bitop): '<S248>/ax_cmd valid'
            */
-          rtb_Switch2_m = (FMS_U.Auto_Cmd.cmd_mask & 65536U) > 0U ?
+          rtb_Add4_d = (FMS_U.Auto_Cmd.cmd_mask & 65536U) > 0U ?
             FMS_U.Auto_Cmd.ax_cmd : 0.0F;
 
           /* SignalConversion: '<S255>/ConcatBufferAtVector ConcatenateIn3' */
@@ -8781,7 +8840,7 @@ void FMS_step(void)
             rtb_TmpSignalConversionAtMath_c[rtb_Compare_bv_0] =
               rtb_Transpose[rtb_Compare_bv_0 + 6] * rtb_MathFunction_f_idx_1 +
               (rtb_Transpose[rtb_Compare_bv_0 + 3] * rtb_Integrator1_a +
-               rtb_Transpose[rtb_Compare_bv_0] * rtb_Switch2_m);
+               rtb_Transpose[rtb_Compare_bv_0] * rtb_Add4_d);
           }
           break;
 
@@ -8870,8 +8929,8 @@ void FMS_step(void)
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
 
         /* Gain: '<S307>/Gain1' */
-        rtb_Add4_d = FMS_PARAM.MC_XY_P * rtb_MatrixConcatenate3[0];
-        rtb_Subtract3_od = FMS_PARAM.MC_XY_P * rtb_MatrixConcatenate3[1];
+        rtb_Subtract3_o = FMS_PARAM.MC_XY_P * rtb_MatrixConcatenate3[0];
+        rtb_MathFunction_f_idx_0 = FMS_PARAM.MC_XY_P * rtb_MatrixConcatenate3[1];
 
         /* Gain: '<S307>/Gain2' */
         rtb_Saturation_n = FMS_PARAM.MC_Z_P * rtb_MatrixConcatenate3[2];
@@ -8948,7 +9007,7 @@ void FMS_step(void)
            *  S-Function (sfix_bitop): '<S343>/v_cmd valid'
            *  S-Function (sfix_bitop): '<S343>/w_cmd valid'
            */
-          rtb_Switch2_m = (FMS_U.Auto_Cmd.cmd_mask & 8192U) > 0U ?
+          rtb_Add4_d = (FMS_U.Auto_Cmd.cmd_mask & 8192U) > 0U ?
             FMS_U.Auto_Cmd.u_cmd : 0.0F;
           rtb_Integrator1_a = (FMS_U.Auto_Cmd.cmd_mask & 16384U) > 0U ?
             FMS_U.Auto_Cmd.v_cmd : 0.0F;
@@ -8958,7 +9017,7 @@ void FMS_step(void)
             rtb_MatrixConcatenate3[rtb_Compare_bv_0] =
               rtb_Transpose[rtb_Compare_bv_0 + 6] * rtb_MathFunction_f_idx_1 +
               (rtb_Transpose[rtb_Compare_bv_0 + 3] * rtb_Integrator1_a +
-               rtb_Transpose[rtb_Compare_bv_0] * rtb_Switch2_m);
+               rtb_Transpose[rtb_Compare_bv_0] * rtb_Add4_d);
           }
           break;
 
@@ -8970,7 +9029,7 @@ void FMS_step(void)
            *  S-Function (sfix_bitop): '<S343>/v_cmd valid'
            *  S-Function (sfix_bitop): '<S343>/w_cmd valid'
            */
-          rtb_Switch2_m = (FMS_U.Auto_Cmd.cmd_mask & 8192U) > 0U ?
+          rtb_Add4_d = (FMS_U.Auto_Cmd.cmd_mask & 8192U) > 0U ?
             FMS_U.Auto_Cmd.u_cmd : 0.0F;
           rtb_Integrator1_a = (FMS_U.Auto_Cmd.cmd_mask & 16384U) > 0U ?
             FMS_U.Auto_Cmd.v_cmd : 0.0F;
@@ -8980,7 +9039,7 @@ void FMS_step(void)
             rtb_MatrixConcatenate3[rtb_Compare_bv_0] =
               rtb_Transpose[rtb_Compare_bv_0 + 6] * rtb_MathFunction_f_idx_1 +
               (rtb_Transpose[rtb_Compare_bv_0 + 3] * rtb_Integrator1_a +
-               rtb_Transpose[rtb_Compare_bv_0] * rtb_Switch2_m);
+               rtb_Transpose[rtb_Compare_bv_0] * rtb_Add4_d);
           }
           break;
 
@@ -8996,18 +9055,18 @@ void FMS_step(void)
            *  SignalConversion: '<S31>/Signal Copy1'
            *  Sum: '<S345>/Subtract'
            */
-          rtb_Switch2_m = -(FMS_U.INS_Out.psi - FMS_DW.home[3]);
+          rtb_Add4_d = -(FMS_U.INS_Out.psi - FMS_DW.home[3]);
 
           /* Trigonometry: '<S351>/Trigonometric Function3' incorporates:
            *  Gain: '<S350>/Gain'
            */
-          rtb_Transpose[4] = arm_cos_f32(rtb_Switch2_m);
+          rtb_Transpose[4] = arm_cos_f32(rtb_Add4_d);
 
           /* Gain: '<S351>/Gain' incorporates:
            *  Gain: '<S350>/Gain'
            *  Trigonometry: '<S351>/Trigonometric Function2'
            */
-          rtb_Transpose[3] = -arm_sin_f32(rtb_Switch2_m);
+          rtb_Transpose[3] = -arm_sin_f32(rtb_Add4_d);
 
           /* SignalConversion: '<S351>/ConcatBufferAtVector Concatenate1In3' incorporates:
            *  Constant: '<S351>/Constant3'
@@ -9017,12 +9076,12 @@ void FMS_step(void)
           /* Trigonometry: '<S351>/Trigonometric Function' incorporates:
            *  Gain: '<S350>/Gain'
            */
-          rtb_Transpose[1] = arm_sin_f32(rtb_Switch2_m);
+          rtb_Transpose[1] = arm_sin_f32(rtb_Add4_d);
 
           /* Trigonometry: '<S351>/Trigonometric Function1' incorporates:
            *  Gain: '<S350>/Gain'
            */
-          rtb_Transpose[0] = arm_cos_f32(rtb_Switch2_m);
+          rtb_Transpose[0] = arm_cos_f32(rtb_Add4_d);
 
           /* SignalConversion: '<S351>/ConcatBufferAtVector ConcatenateIn3' */
           rtb_Transpose[6] = FMS_ConstB.VectorConcatenate3_iz[0];
@@ -9032,7 +9091,7 @@ void FMS_step(void)
            *  RelationalOperator: '<S347>/Compare'
            *  S-Function (sfix_bitop): '<S343>/u_cmd valid'
            */
-          rtb_Switch2_m = (FMS_U.Auto_Cmd.cmd_mask & 8192U) > 0U ?
+          rtb_Add4_d = (FMS_U.Auto_Cmd.cmd_mask & 8192U) > 0U ?
             FMS_U.Auto_Cmd.u_cmd : 0.0F;
 
           /* SignalConversion: '<S351>/ConcatBufferAtVector ConcatenateIn3' */
@@ -9060,7 +9119,7 @@ void FMS_step(void)
             rtb_MatrixConcatenate3[rtb_Compare_bv_0] =
               rtb_Transpose[rtb_Compare_bv_0 + 6] * rtb_MathFunction_f_idx_1 +
               (rtb_Transpose[rtb_Compare_bv_0 + 3] * rtb_Integrator1_a +
-               rtb_Transpose[rtb_Compare_bv_0] * rtb_Switch2_m);
+               rtb_Transpose[rtb_Compare_bv_0] * rtb_Add4_d);
           }
           break;
 
@@ -9076,8 +9135,8 @@ void FMS_step(void)
 
         /* End of MultiPortSwitch: '<S308>/Index Vector' */
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
-        rtb_MatrixConcatenate3[0] += rtb_Add4_d;
-        rtb_MatrixConcatenate3[1] += rtb_Subtract3_od;
+        rtb_MatrixConcatenate3[0] += rtb_Subtract3_o;
+        rtb_MatrixConcatenate3[1] += rtb_MathFunction_f_idx_0;
 
         /* Sum: '<S245>/Sum1' */
         rtb_Saturation_n += rtb_MatrixConcatenate3[2];
@@ -9533,11 +9592,11 @@ void FMS_step(void)
          */
         if (FMS_DW.Delay1_DSTATE) {
           /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
-          rtb_Switch2_m = FMS_B.Cmd_In.set_speed;
+          rtb_Add4_d = FMS_B.Cmd_In.set_speed;
 
           /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
         } else {
-          rtb_Switch2_m = FMS_PARAM.MC_CRUISE_SPEED;
+          rtb_Add4_d = FMS_PARAM.MC_CRUISE_SPEED;
         }
 
         /* End of Switch: '<S172>/Switch2' */
@@ -9554,7 +9613,7 @@ void FMS_step(void)
          *  SignalConversion: '<S31>/Signal Copy1'
          *  SignalConversion: '<S31>/TmpSignal ConversionAtSignal Copy3Inport1'
          */
-        rtb_Rem_g = FMS_U.INS_Out.x_R - FMS_B.Cmd_In.sp_waypoint[0];
+        rtb_Transpose_tmp = FMS_U.INS_Out.x_R - FMS_B.Cmd_In.sp_waypoint[0];
 
         /* Sum: '<S176>/Sum' incorporates:
          *  Delay: '<S176>/Delay'
@@ -9578,23 +9637,23 @@ void FMS_step(void)
          *  Sum: '<S177>/Sum'
          *  Sum: '<S240>/Sum of Elements'
          */
-        rtb_Subtract3_od = sqrtf(rtb_Rem_g * rtb_Rem_g +
+        rtb_Subtract3_o = sqrtf(rtb_Transpose_tmp * rtb_Transpose_tmp +
           rtb_MathFunction_p_idx_1 * rtb_MathFunction_p_idx_1);
 
         /* Gain: '<S177>/L1_GAIN' incorporates:
          *  Gain: '<S156>/Gain'
          */
-        rtb_Saturation_n = FMS_PARAM.MC_L1_GAIN * rtb_Switch2_m;
+        rtb_Saturation_n = FMS_PARAM.MC_L1_GAIN * rtb_Add4_d;
 
         /* Switch: '<S177>/Switch' incorporates:
          *  Gain: '<S177>/L1_GAIN'
          *  Sum: '<S177>/Sum2'
          */
-        if (rtb_Subtract3_od - rtb_Saturation_n >= 0.0F) {
-          B = rtb_Switch2_m;
+        if (rtb_Subtract3_o - rtb_Saturation_n >= 0.0F) {
+          B = rtb_Add4_d;
         } else {
           /* Gain: '<S177>/Gain' */
-          B = 0.5F * rtb_Subtract3_od;
+          B = 0.5F * rtb_Subtract3_o;
 
           /* Switch: '<S238>/Switch2' incorporates:
            *  Constant: '<S177>/Constant1'
@@ -9602,8 +9661,8 @@ void FMS_step(void)
            *  RelationalOperator: '<S238>/UpperRelop'
            *  Switch: '<S238>/Switch'
            */
-          if (B > rtb_Switch2_m) {
-            B = rtb_Switch2_m;
+          if (B > rtb_Add4_d) {
+            B = rtb_Add4_d;
           } else {
             if (B < 0.5F) {
               /* Switch: '<S238>/Switch' incorporates:
@@ -9630,15 +9689,15 @@ void FMS_step(void)
          *  RelationalOperator: '<S239>/UpperRelop'
          *  Switch: '<S239>/Switch'
          */
-        if (FMS_DW.Acceleration_Speed_DSTATE > rtb_Switch2_m) {
-          rtb_Subtract3_od = rtb_Switch2_m;
+        if (FMS_DW.Acceleration_Speed_DSTATE > rtb_Add4_d) {
+          rtb_MathFunction_f_idx_0 = rtb_Add4_d;
         } else if (FMS_DW.Acceleration_Speed_DSTATE < 0.0F) {
           /* Switch: '<S239>/Switch' incorporates:
            *  Constant: '<S177>/Constant2'
            */
-          rtb_Subtract3_od = 0.0F;
+          rtb_MathFunction_f_idx_0 = 0.0F;
         } else {
-          rtb_Subtract3_od = FMS_DW.Acceleration_Speed_DSTATE;
+          rtb_MathFunction_f_idx_0 = FMS_DW.Acceleration_Speed_DSTATE;
         }
 
         /* End of Switch: '<S239>/Switch2' */
@@ -9646,10 +9705,10 @@ void FMS_step(void)
         /* Switch: '<S177>/Switch1' incorporates:
          *  Sum: '<S177>/Sum1'
          */
-        if (rtb_Subtract3_od - B >= 0.0F) {
+        if (rtb_MathFunction_f_idx_0 - B >= 0.0F) {
           rtb_Integrator1_a = B;
         } else {
-          rtb_Integrator1_a = rtb_Subtract3_od;
+          rtb_Integrator1_a = rtb_MathFunction_f_idx_0;
         }
 
         /* End of Switch: '<S177>/Switch1' */
@@ -9667,12 +9726,12 @@ void FMS_step(void)
          *  Switch: '<S180>/Switch'
          */
         rtb_Gain_hc = rtb_Add3_c * rtb_Add3_c;
-        rtb_Add4_d = rtb_MathFunction_f_idx_1 * rtb_MathFunction_f_idx_1;
+        rtb_Subtract3_o = rtb_MathFunction_f_idx_1 * rtb_MathFunction_f_idx_1;
 
         /* Sum: '<S234>/Sum of Elements' incorporates:
          *  Math: '<S234>/Math Function'
          */
-        rtb_MathFunction_p_idx_0 = rtb_Add4_d + rtb_Gain_hc;
+        rtb_MathFunction_p_idx_0 = rtb_Subtract3_o + rtb_Gain_hc;
 
         /* Math: '<S234>/Math Function1' incorporates:
          *  Sum: '<S234>/Sum of Elements'
@@ -9681,9 +9740,9 @@ void FMS_step(void)
          *  Operator: sqrt
          */
         if (rtb_MathFunction_p_idx_0 < 0.0F) {
-          rtb_Subtract3_od = -sqrtf(fabsf(rtb_MathFunction_p_idx_0));
+          rtb_MathFunction_f_idx_0 = -sqrtf(fabsf(rtb_MathFunction_p_idx_0));
         } else {
-          rtb_Subtract3_od = sqrtf(rtb_MathFunction_p_idx_0);
+          rtb_MathFunction_f_idx_0 = sqrtf(rtb_MathFunction_p_idx_0);
         }
 
         /* End of Math: '<S234>/Math Function1' */
@@ -9692,10 +9751,10 @@ void FMS_step(void)
          *  Constant: '<S234>/Constant'
          *  Product: '<S234>/Product'
          */
-        if (rtb_Subtract3_od > 0.0F) {
+        if (rtb_MathFunction_f_idx_0 > 0.0F) {
           rtb_TmpSignalConversionAtMath_c[0] = rtb_MathFunction_f_idx_1;
           rtb_TmpSignalConversionAtMath_c[1] = rtb_Add3_c;
-          rtb_TmpSignalConversionAtMath_c[2] = rtb_Subtract3_od;
+          rtb_TmpSignalConversionAtMath_c[2] = rtb_MathFunction_f_idx_0;
         } else {
           rtb_TmpSignalConversionAtMath_c[0] = 0.0F;
           rtb_TmpSignalConversionAtMath_c[1] = 0.0F;
@@ -9898,7 +9957,7 @@ void FMS_step(void)
          *  SignalConversion: '<S31>/Signal Copy1'
          *  SignalConversion: '<S31>/TmpSignal ConversionAtSignal Copy3Inport1'
          */
-        rtb_Rem_g = FMS_B.Cmd_In.sp_waypoint[0] - FMS_U.INS_Out.x_R;
+        rtb_Transpose_tmp = FMS_B.Cmd_In.sp_waypoint[0] - FMS_U.INS_Out.x_R;
         rtb_MathFunction_p_idx_1 = FMS_B.Cmd_In.sp_waypoint[1] -
           FMS_U.INS_Out.y_R;
 
@@ -9909,14 +9968,14 @@ void FMS_step(void)
          *  Sum: '<S180>/Sum'
          *  Sum: '<S186>/Sum of Elements'
          */
-        rtb_Subtract3_od = sqrtf(rtb_MathFunction_p_idx_1 *
-          rtb_MathFunction_p_idx_1 + rtb_Rem_g * rtb_Rem_g);
+        rtb_MathFunction_f_idx_0 = sqrtf(rtb_MathFunction_p_idx_1 *
+          rtb_MathFunction_p_idx_1 + rtb_Transpose_tmp * rtb_Transpose_tmp);
 
         /* Relay: '<S180>/Relay' */
-        if (rtb_Subtract3_od >= 2.0F * FMS_PARAM.MC_ACCEPT_R) {
+        if (rtb_MathFunction_f_idx_0 >= 2.0F * FMS_PARAM.MC_ACCEPT_R) {
           FMS_DW.Relay_Mode = true;
         } else {
-          if (rtb_Subtract3_od <= FMS_PARAM.MC_ACCEPT_R) {
+          if (rtb_MathFunction_f_idx_0 <= FMS_PARAM.MC_ACCEPT_R) {
             FMS_DW.Relay_Mode = false;
           }
         }
@@ -9928,11 +9987,11 @@ void FMS_step(void)
         if (rtb_Compare_on) {
           /* Saturate: '<S201>/Saturation1' */
           if (FMS_B.Merge_n[0] > FMS_PARAM.MC_VEL_XY_LIM) {
-            rtb_Subtract3_od = FMS_PARAM.MC_VEL_XY_LIM;
+            rtb_MathFunction_f_idx_0 = FMS_PARAM.MC_VEL_XY_LIM;
           } else if (FMS_B.Merge_n[0] < -FMS_PARAM.MC_VEL_XY_LIM) {
-            rtb_Subtract3_od = -FMS_PARAM.MC_VEL_XY_LIM;
+            rtb_MathFunction_f_idx_0 = -FMS_PARAM.MC_VEL_XY_LIM;
           } else {
-            rtb_Subtract3_od = FMS_B.Merge_n[0];
+            rtb_MathFunction_f_idx_0 = FMS_B.Merge_n[0];
           }
 
           if (FMS_B.Merge_n[1] > FMS_PARAM.MC_VEL_XY_LIM) {
@@ -10012,7 +10071,7 @@ void FMS_step(void)
             /* Sum: '<S232>/Sum of Elements' incorporates:
              *  Switch: '<S180>/Switch'
              */
-            rtb_Gain_hc += rtb_Add4_d;
+            rtb_Gain_hc += rtb_Subtract3_o;
 
             /* Math: '<S232>/Math Function1' incorporates:
              *  Sum: '<S232>/Sum of Elements'
@@ -10060,7 +10119,7 @@ void FMS_step(void)
             /* Switch: '<S180>/Switch' incorporates:
              *  Product: '<S176>/Multiply'
              */
-            rtb_Subtract3_od = rtb_Transpose_0[0];
+            rtb_MathFunction_f_idx_0 = rtb_Transpose_0[0];
             rtb_MathFunction_f_idx_1 = rtb_Transpose_0[1];
           } else {
             /* SignalConversion: '<S187>/ConcatBufferAtVector ConcatenateIn3' incorporates:
@@ -10124,13 +10183,13 @@ void FMS_step(void)
             /* Saturate: '<S180>/Saturation1' incorporates:
              *  Switch: '<S180>/Switch'
              */
-            rtb_Gain_hc = FMS_PARAM.MC_VEL_XY_LIM / 5.0F;
-            rtb_MathFunction_p_idx_0 = -FMS_PARAM.MC_VEL_XY_LIM / 5.0F;
+            rtb_MathFunction_p_idx_0 = FMS_PARAM.MC_VEL_XY_LIM / 5.0F;
+            rtb_Gain_hc = -FMS_PARAM.MC_VEL_XY_LIM / 5.0F;
             for (rtb_Compare_bv_0 = 0; rtb_Compare_bv_0 < 3; rtb_Compare_bv_0++)
             {
               rtb_Transpose_0[rtb_Compare_bv_0] = rtb_Transpose[rtb_Compare_bv_0
                 + 3] * rtb_MathFunction_p_idx_1 + rtb_Transpose[rtb_Compare_bv_0]
-                * rtb_Rem_g;
+                * rtb_Transpose_tmp;
             }
 
             /* Saturate: '<S180>/Saturation1' incorporates:
@@ -10139,21 +10198,21 @@ void FMS_step(void)
              *  Sum: '<S180>/Sum'
              *  Switch: '<S180>/Switch'
              */
-            rtb_Subtract3_od = FMS_PARAM.MC_XY_P * rtb_Transpose_0[0];
-            if (rtb_Subtract3_od > rtb_Gain_hc) {
-              rtb_Subtract3_od = rtb_Gain_hc;
+            rtb_MathFunction_f_idx_0 = FMS_PARAM.MC_XY_P * rtb_Transpose_0[0];
+            if (rtb_MathFunction_f_idx_0 > rtb_MathFunction_p_idx_0) {
+              rtb_MathFunction_f_idx_0 = rtb_MathFunction_p_idx_0;
             } else {
-              if (rtb_Subtract3_od < rtb_MathFunction_p_idx_0) {
-                rtb_Subtract3_od = rtb_MathFunction_p_idx_0;
+              if (rtb_MathFunction_f_idx_0 < rtb_Gain_hc) {
+                rtb_MathFunction_f_idx_0 = rtb_Gain_hc;
               }
             }
 
             rtb_MathFunction_f_idx_1 = FMS_PARAM.MC_XY_P * rtb_Transpose_0[1];
-            if (rtb_MathFunction_f_idx_1 > rtb_Gain_hc) {
-              rtb_MathFunction_f_idx_1 = rtb_Gain_hc;
+            if (rtb_MathFunction_f_idx_1 > rtb_MathFunction_p_idx_0) {
+              rtb_MathFunction_f_idx_1 = rtb_MathFunction_p_idx_0;
             } else {
-              if (rtb_MathFunction_f_idx_1 < rtb_MathFunction_p_idx_0) {
-                rtb_MathFunction_f_idx_1 = rtb_MathFunction_p_idx_0;
+              if (rtb_MathFunction_f_idx_1 < rtb_Gain_hc) {
+                rtb_MathFunction_f_idx_1 = rtb_Gain_hc;
               }
             }
           }
@@ -10162,7 +10221,8 @@ void FMS_step(void)
           /* Sum: '<S179>/Sum1' incorporates:
            *  SignalConversion: '<S31>/TmpSignal ConversionAtSignal Copy3Inport1'
            */
-          rtb_Rem_g = FMS_B.Cmd_In.sp_waypoint[0] - FMS_B.Cmd_In.cur_waypoint[0];
+          rtb_Transpose_tmp = FMS_B.Cmd_In.sp_waypoint[0] -
+            FMS_B.Cmd_In.cur_waypoint[0];
           rtb_MathFunction_p_idx_1 = FMS_B.Cmd_In.sp_waypoint[1] -
             FMS_B.Cmd_In.cur_waypoint[1];
 
@@ -10172,7 +10232,7 @@ void FMS_step(void)
            *  SignalConversion: '<S31>/TmpSignal ConversionAtSignal Copy3Inport1'
            */
           rtb_Add3_c = FMS_U.INS_Out.x_R - FMS_B.Cmd_In.cur_waypoint[0];
-          rtb_Add4_d = FMS_U.INS_Out.y_R - FMS_B.Cmd_In.cur_waypoint[1];
+          rtb_Subtract3_o = FMS_U.INS_Out.y_R - FMS_B.Cmd_In.cur_waypoint[1];
 
           /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
 
@@ -10186,9 +10246,10 @@ void FMS_step(void)
            *  Sum: '<S181>/Sum of Elements'
            *  Sum: '<S182>/Sum of Elements'
            */
-          rtb_Add3_c = sqrtf(rtb_Add3_c * rtb_Add3_c + rtb_Add4_d * rtb_Add4_d) /
-            sqrtf(rtb_Rem_g * rtb_Rem_g + rtb_MathFunction_p_idx_1 *
-                  rtb_MathFunction_p_idx_1);
+          rtb_Add3_c = sqrtf(rtb_Add3_c * rtb_Add3_c + rtb_Subtract3_o *
+                             rtb_Subtract3_o) / sqrtf(rtb_Transpose_tmp *
+            rtb_Transpose_tmp + rtb_MathFunction_p_idx_1 *
+            rtb_MathFunction_p_idx_1);
 
           /* Saturate: '<S179>/Saturation' */
           if (rtb_Add3_c > 1.0F) {
@@ -10309,7 +10370,7 @@ void FMS_step(void)
         FMS_Y.FMS_Out.status = FMS_ConstB.DataTypeConversion_l;
         FMS_Y.FMS_Out.state = FMS_ConstB.DataTypeConversion1_b;
         FMS_Y.FMS_Out.ctrl_mode = FMS_ConstB.DataTypeConversion2_by;
-        FMS_Y.FMS_Out.u_cmd = rtb_Subtract3_od;
+        FMS_Y.FMS_Out.u_cmd = rtb_MathFunction_f_idx_0;
         FMS_Y.FMS_Out.v_cmd = rtb_MathFunction_f_idx_1;
         FMS_Y.FMS_Out.w_cmd = rtb_MathFunction_f_idx_2;
         FMS_Y.FMS_Out.psi_rate_cmd = B;
@@ -10347,13 +10408,13 @@ void FMS_step(void)
          */
         if (B > 0.0F) {
           /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
-          rtb_Subtract3_od = FMS_U.INS_Out.vn;
+          rtb_MathFunction_f_idx_0 = FMS_U.INS_Out.vn;
           rtb_MathFunction_f_idx_1 = FMS_U.INS_Out.ve;
 
           /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
           rtb_MathFunction_f_idx_2 = B;
         } else {
-          rtb_Subtract3_od = 0.0F;
+          rtb_MathFunction_f_idx_0 = 0.0F;
           rtb_MathFunction_f_idx_1 = 0.0F;
           rtb_MathFunction_f_idx_2 = 1.0F;
         }
@@ -10407,7 +10468,7 @@ void FMS_step(void)
         /* End of Switch: '<S235>/Switch' */
 
         /* Product: '<S222>/Divide' */
-        rtb_Sum_ff[0] = rtb_Subtract3_od / rtb_MathFunction_f_idx_2;
+        rtb_Sum_ff[0] = rtb_MathFunction_f_idx_0 / rtb_MathFunction_f_idx_2;
         rtb_Sum_ff[1] = rtb_MathFunction_f_idx_1 / rtb_MathFunction_f_idx_2;
 
         /* Sum: '<S225>/Sum of Elements' incorporates:
@@ -10436,11 +10497,11 @@ void FMS_step(void)
          *  Product: '<S225>/Product'
          */
         if (B > 0.0F) {
-          rtb_Subtract3_od = rtb_Sum_ff[1];
+          rtb_MathFunction_f_idx_0 = rtb_Sum_ff[1];
           rtb_MathFunction_f_idx_1 = rtb_Sum_ff[0];
           rtb_MathFunction_f_idx_2 = B;
         } else {
-          rtb_Subtract3_od = 0.0F;
+          rtb_MathFunction_f_idx_0 = 0.0F;
           rtb_MathFunction_f_idx_1 = 0.0F;
           rtb_MathFunction_f_idx_2 = 1.0F;
         }
@@ -10454,7 +10515,7 @@ void FMS_step(void)
          */
         FMS_NearbyRefWP(&rtb_MatrixConcatenate3[0], FMS_U.INS_Out.x_R,
                         FMS_U.INS_Out.y_R, rtb_Saturation_n, rtb_Sum_ff,
-                        &rtb_Rem_g);
+                        &rtb_Gain_hc);
 
         /* MATLAB Function: '<S174>/SearchL1RefWP' incorporates:
          *  Inport: '<Root>/INS_Out'
@@ -10462,10 +10523,12 @@ void FMS_step(void)
          *  SignalConversion: '<S31>/TmpSignal ConversionAtSignal Copy3Inport1'
          */
         rtb_Add3_c = FMS_B.Cmd_In.sp_waypoint[0] - FMS_B.Cmd_In.cur_waypoint[0];
-        rtb_Add4_d = FMS_B.Cmd_In.sp_waypoint[1] - FMS_B.Cmd_In.cur_waypoint[1];
+        rtb_Subtract3_o = FMS_B.Cmd_In.sp_waypoint[1] -
+          FMS_B.Cmd_In.cur_waypoint[1];
 
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
-        rtb_Add4_d = rtb_Add3_c * rtb_Add3_c + rtb_Add4_d * rtb_Add4_d;
+        rtb_Subtract3_o = rtb_Add3_c * rtb_Add3_c + rtb_Subtract3_o *
+          rtb_Subtract3_o;
 
         /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
         B = ((FMS_B.Cmd_In.sp_waypoint[0] - FMS_B.Cmd_In.cur_waypoint[0]) *
@@ -10479,7 +10542,8 @@ void FMS_step(void)
                        FMS_B.Cmd_In.cur_waypoint[1] * FMS_B.Cmd_In.cur_waypoint
                        [1]) - (FMS_U.INS_Out.x_R * FMS_B.Cmd_In.cur_waypoint[0]
           + FMS_U.INS_Out.y_R * FMS_B.Cmd_In.cur_waypoint[1]) * 2.0F) -
-                     rtb_Saturation_n * rtb_Saturation_n) * (4.0F * rtb_Add4_d);
+                     rtb_Saturation_n * rtb_Saturation_n) * (4.0F *
+          rtb_Subtract3_o);
 
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
         rtb_Add3_c = -1.0F;
@@ -10488,24 +10552,24 @@ void FMS_step(void)
         guard1 = false;
         if (D > 0.0F) {
           u1_tmp = sqrtf(D);
-          D = (-B + u1_tmp) / (2.0F * rtb_Add4_d);
-          rtb_Add4_d = (-B - u1_tmp) / (2.0F * rtb_Add4_d);
-          if ((D >= 0.0F) && (D <= 1.0F) && (rtb_Add4_d >= 0.0F) && (rtb_Add4_d <=
-               1.0F)) {
-            rtb_Add3_c = fmaxf(D, rtb_Add4_d);
+          D = (-B + u1_tmp) / (2.0F * rtb_Subtract3_o);
+          rtb_Subtract3_o = (-B - u1_tmp) / (2.0F * rtb_Subtract3_o);
+          if ((D >= 0.0F) && (D <= 1.0F) && (rtb_Subtract3_o >= 0.0F) &&
+              (rtb_Subtract3_o <= 1.0F)) {
+            rtb_Add3_c = fmaxf(D, rtb_Subtract3_o);
             guard1 = true;
           } else if ((D >= 0.0F) && (D <= 1.0F)) {
             rtb_Add3_c = D;
             guard1 = true;
           } else {
-            if ((rtb_Add4_d >= 0.0F) && (rtb_Add4_d <= 1.0F)) {
-              rtb_Add3_c = rtb_Add4_d;
+            if ((rtb_Subtract3_o >= 0.0F) && (rtb_Subtract3_o <= 1.0F)) {
+              rtb_Add3_c = rtb_Subtract3_o;
               guard1 = true;
             }
           }
         } else {
           if (D == 0.0F) {
-            D = -B / (2.0F * rtb_Add4_d);
+            D = -B / (2.0F * rtb_Subtract3_o);
             if ((D >= 0.0F) && (D <= 1.0F)) {
               rtb_Add3_c = D;
               guard1 = true;
@@ -10533,15 +10597,17 @@ void FMS_step(void)
          */
         rtb_Switch_f3_idx_1 = FMS_B.Cmd_In.sp_waypoint[0] -
           FMS_B.Cmd_In.cur_waypoint[0];
-        rtb_Gain_hc = FMS_B.Cmd_In.sp_waypoint[1] - FMS_B.Cmd_In.cur_waypoint[1];
-        rtb_Add4_d = ((FMS_U.INS_Out.y_R - FMS_B.Cmd_In.cur_waypoint[1]) *
-                      rtb_Gain_hc + (FMS_U.INS_Out.x_R -
+        rtb_Transpose_tmp = FMS_B.Cmd_In.sp_waypoint[1] -
+          FMS_B.Cmd_In.cur_waypoint[1];
+        rtb_Subtract3_o = ((FMS_U.INS_Out.y_R - FMS_B.Cmd_In.cur_waypoint[1]) *
+                           rtb_Transpose_tmp + (FMS_U.INS_Out.x_R -
           FMS_B.Cmd_In.cur_waypoint[0]) * rtb_Switch_f3_idx_1) /
-          (rtb_Switch_f3_idx_1 * rtb_Switch_f3_idx_1 + rtb_Gain_hc * rtb_Gain_hc);
+          (rtb_Switch_f3_idx_1 * rtb_Switch_f3_idx_1 + rtb_Transpose_tmp *
+           rtb_Transpose_tmp);
 
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
-        rtb_FixPtRelationalOperator_me = (rtb_Add4_d <= 0.0F);
-        rtb_LogicalOperator_a4 = (rtb_Add4_d >= 1.0F);
+        rtb_FixPtRelationalOperator_me = (rtb_Subtract3_o <= 0.0F);
+        rtb_LogicalOperator_a4 = (rtb_Subtract3_o >= 1.0F);
         if (rtb_FixPtRelationalOperator_me) {
           /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
           D = FMS_B.Cmd_In.cur_waypoint[0];
@@ -10554,7 +10620,8 @@ void FMS_step(void)
           /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
         } else {
           /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
-          D = rtb_Add4_d * rtb_Switch_f3_idx_1 + FMS_B.Cmd_In.cur_waypoint[0];
+          D = rtb_Subtract3_o * rtb_Switch_f3_idx_1 + FMS_B.Cmd_In.cur_waypoint
+            [0];
 
           /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
         }
@@ -10563,7 +10630,7 @@ void FMS_step(void)
          *  Constant: '<S215>/Constant'
          *  RelationalOperator: '<S215>/Compare'
          */
-        if (rtb_Rem_g <= 0.0F) {
+        if (rtb_Gain_hc <= 0.0F) {
           /* Switch: '<S174>/Switch' incorporates:
            *  Constant: '<S214>/Constant'
            *  MATLAB Function: '<S174>/SearchL1RefWP'
@@ -10590,7 +10657,7 @@ void FMS_step(void)
               /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
             } else {
               /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
-              rtb_Sum_ff[1] = rtb_Add4_d * rtb_Gain_hc +
+              rtb_Sum_ff[1] = rtb_Subtract3_o * rtb_Transpose_tmp +
                 FMS_B.Cmd_In.cur_waypoint[1];
 
               /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
@@ -10607,11 +10674,11 @@ void FMS_step(void)
          *  Inport: '<Root>/INS_Out'
          *  SignalConversion: '<S31>/Signal Copy1'
          */
-        rtb_Rem_g = rtb_Sum_ff[0] - FMS_U.INS_Out.x_R;
+        rtb_Transpose_tmp = rtb_Sum_ff[0] - FMS_U.INS_Out.x_R;
 
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
-        rtb_Sum_ff[0] = rtb_Rem_g;
-        rtb_Add4_d = rtb_Rem_g * rtb_Rem_g;
+        rtb_Sum_ff[0] = rtb_Transpose_tmp;
+        rtb_Subtract3_o = rtb_Transpose_tmp * rtb_Transpose_tmp;
 
         /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
         /* Sum: '<S175>/Subtract' incorporates:
@@ -10619,19 +10686,19 @@ void FMS_step(void)
          *  Math: '<S223>/Math Function'
          *  SignalConversion: '<S31>/Signal Copy1'
          */
-        rtb_Rem_g = rtb_Sum_ff[1] - FMS_U.INS_Out.y_R;
+        rtb_Transpose_tmp = rtb_Sum_ff[1] - FMS_U.INS_Out.y_R;
 
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
 
         /* Math: '<S223>/Math Function' incorporates:
          *  Math: '<S221>/Square'
          */
-        rtb_Gain_hc = rtb_Rem_g * rtb_Rem_g;
+        rtb_Gain_hc = rtb_Transpose_tmp * rtb_Transpose_tmp;
 
         /* Sum: '<S223>/Sum of Elements' incorporates:
          *  Math: '<S223>/Math Function'
          */
-        rtb_Add4_d += rtb_Gain_hc;
+        rtb_Subtract3_o += rtb_Gain_hc;
 
         /* Math: '<S223>/Math Function1' incorporates:
          *  Sum: '<S223>/Sum of Elements'
@@ -10639,10 +10706,10 @@ void FMS_step(void)
          * About '<S223>/Math Function1':
          *  Operator: sqrt
          */
-        if (rtb_Add4_d < 0.0F) {
-          B = -sqrtf(fabsf(rtb_Add4_d));
+        if (rtb_Subtract3_o < 0.0F) {
+          B = -sqrtf(fabsf(rtb_Subtract3_o));
         } else {
-          B = sqrtf(rtb_Add4_d);
+          B = sqrtf(rtb_Subtract3_o);
         }
 
         /* End of Math: '<S223>/Math Function1' */
@@ -10653,7 +10720,7 @@ void FMS_step(void)
          */
         if (B > 0.0F) {
           rtb_MatrixConcatenate3[0] = rtb_Sum_ff[0];
-          rtb_MatrixConcatenate3[1] = rtb_Rem_g;
+          rtb_MatrixConcatenate3[1] = rtb_Transpose_tmp;
           rtb_MatrixConcatenate3[2] = B;
         } else {
           rtb_MatrixConcatenate3[0] = 0.0F;
@@ -10673,7 +10740,7 @@ void FMS_step(void)
          *  Math: '<S226>/Math Function'
          *  SignalConversion: '<S226>/TmpSignal ConversionAtMath FunctionInport1'
          */
-        rtb_Add4_d = rtb_MathFunction_h_idx_1 * rtb_MathFunction_h_idx_1 +
+        rtb_Subtract3_o = rtb_MathFunction_h_idx_1 * rtb_MathFunction_h_idx_1 +
           rtb_MathFunction_h_idx_0 * rtb_MathFunction_h_idx_0;
 
         /* Math: '<S226>/Math Function1' incorporates:
@@ -10682,10 +10749,10 @@ void FMS_step(void)
          * About '<S226>/Math Function1':
          *  Operator: sqrt
          */
-        if (rtb_Add4_d < 0.0F) {
-          B = -sqrtf(fabsf(rtb_Add4_d));
+        if (rtb_Subtract3_o < 0.0F) {
+          B = -sqrtf(fabsf(rtb_Subtract3_o));
         } else {
-          B = sqrtf(rtb_Add4_d);
+          B = sqrtf(rtb_Subtract3_o);
         }
 
         /* End of Math: '<S226>/Math Function1' */
@@ -10711,7 +10778,7 @@ void FMS_step(void)
           rtb_MatrixConcatenate3[2];
 
         /* Math: '<S221>/Square' */
-        rtb_Add4_d = rtb_Sum_ff[0] * rtb_Sum_ff[0];
+        rtb_Subtract3_o = rtb_Sum_ff[0] * rtb_Sum_ff[0];
 
         /* Product: '<S235>/Divide' */
         rtb_MathFunction_p_idx_0 = rtb_Switch_mp_idx_0 / rtb_Switch_mp_idx_2;
@@ -10719,7 +10786,7 @@ void FMS_step(void)
         /* Product: '<S234>/Divide' */
         D = rtb_TmpSignalConversionAtMath_c[0] /
           rtb_TmpSignalConversionAtMath_c[2];
-        rtb_Sum_ff[0] = rtb_Subtract3_od / rtb_MathFunction_f_idx_2;
+        rtb_Sum_ff[0] = rtb_MathFunction_f_idx_0 / rtb_MathFunction_f_idx_2;
 
         /* Product: '<S226>/Divide' incorporates:
          *  Product: '<S225>/Divide'
@@ -10728,20 +10795,20 @@ void FMS_step(void)
           rtb_MatrixConcatenate3[2];
 
         /* Product: '<S225>/Divide' */
-        rtb_Rem_g = rtb_MathFunction_f_idx_1 / rtb_MathFunction_f_idx_2;
+        rtb_Transpose_tmp = rtb_MathFunction_f_idx_1 / rtb_MathFunction_f_idx_2;
 
         /* Product: '<S235>/Divide' */
         rtb_MathFunction_p_idx_1 = rtb_Switch_mp_idx_1 / rtb_Switch_mp_idx_2;
 
         /* Product: '<S234>/Divide' */
-        rtb_Subtract3_od = rtb_TmpSignalConversionAtMath_c[1] /
+        rtb_MathFunction_f_idx_0 = rtb_TmpSignalConversionAtMath_c[1] /
           rtb_TmpSignalConversionAtMath_c[2];
 
         /* Sum: '<S233>/Subtract' incorporates:
          *  Product: '<S233>/Multiply'
          *  Product: '<S233>/Multiply1'
          */
-        B = rtb_MathFunction_p_idx_0 * rtb_Subtract3_od -
+        B = rtb_MathFunction_p_idx_0 * rtb_MathFunction_f_idx_0 -
           rtb_MathFunction_p_idx_1 * D;
 
         /* Signum: '<S229>/Sign1' */
@@ -10765,8 +10832,8 @@ void FMS_step(void)
         /* End of Switch: '<S229>/Switch2' */
 
         /* DotProduct: '<S229>/Dot Product' */
-        rtb_Switch_f3_idx_1 = D * rtb_MathFunction_p_idx_0 + rtb_Subtract3_od *
-          rtb_MathFunction_p_idx_1;
+        rtb_Switch_f3_idx_1 = D * rtb_MathFunction_p_idx_0 +
+          rtb_MathFunction_f_idx_0 * rtb_MathFunction_p_idx_1;
 
         /* Trigonometry: '<S229>/Acos' incorporates:
          *  DotProduct: '<S229>/Dot Product'
@@ -10806,13 +10873,13 @@ void FMS_step(void)
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
 
         /* Math: '<S175>/Square' */
-        rtb_Subtract3_od = rtb_Add3_c * rtb_Add3_c;
+        rtb_MathFunction_f_idx_0 = rtb_Add3_c * rtb_Add3_c;
 
         /* Sum: '<S224>/Subtract' incorporates:
          *  Product: '<S224>/Multiply'
          *  Product: '<S224>/Multiply1'
          */
-        rtb_Add3_c = rtb_MathFunction_h_idx_0 * rtb_Rem_g -
+        rtb_Add3_c = rtb_MathFunction_h_idx_0 * rtb_Transpose_tmp -
           rtb_MathFunction_h_idx_1 * rtb_Sum_ff[0];
 
         /* Signum: '<S219>/Sign1' */
@@ -10836,24 +10903,24 @@ void FMS_step(void)
         /* End of Switch: '<S219>/Switch2' */
 
         /* DotProduct: '<S219>/Dot Product' */
-        rtb_Rem_g = rtb_Sum_ff[0] * rtb_MathFunction_h_idx_0 + rtb_Rem_g *
-          rtb_MathFunction_h_idx_1;
+        rtb_Transpose_tmp = rtb_Sum_ff[0] * rtb_MathFunction_h_idx_0 +
+          rtb_Transpose_tmp * rtb_MathFunction_h_idx_1;
 
         /* Trigonometry: '<S219>/Acos' incorporates:
          *  DotProduct: '<S219>/Dot Product'
          */
-        if (rtb_Rem_g > 1.0F) {
-          rtb_Rem_g = 1.0F;
+        if (rtb_Transpose_tmp > 1.0F) {
+          rtb_Transpose_tmp = 1.0F;
         } else {
-          if (rtb_Rem_g < -1.0F) {
-            rtb_Rem_g = -1.0F;
+          if (rtb_Transpose_tmp < -1.0F) {
+            rtb_Transpose_tmp = -1.0F;
           }
         }
 
         /* Product: '<S219>/Multiply' incorporates:
          *  Trigonometry: '<S219>/Acos'
          */
-        rtb_Add3_c *= acosf(rtb_Rem_g);
+        rtb_Add3_c *= acosf(rtb_Transpose_tmp);
 
         /* Saturate: '<S175>/Saturation' */
         if (rtb_Add3_c > 1.57079637F) {
@@ -10872,8 +10939,8 @@ void FMS_step(void)
          *  RelationalOperator: '<S231>/UpperRelop'
          *  Switch: '<S231>/Switch'
          */
-        if (rtb_Integrator1_a > rtb_Switch2_m) {
-          rtb_Integrator1_a = rtb_Switch2_m;
+        if (rtb_Integrator1_a > rtb_Add4_d) {
+          rtb_Integrator1_a = rtb_Add4_d;
         } else {
           if (rtb_Integrator1_a < 0.5F) {
             /* Switch: '<S231>/Switch' incorporates:
@@ -10896,9 +10963,9 @@ void FMS_step(void)
          *  Sum: '<S221>/Sum of Elements'
          *  Trigonometry: '<S175>/Sin'
          */
-        rtb_Add3_c = 2.0F * rtb_Subtract3_od * arm_sin_f32(rtb_Add3_c) / fminf
-          (rtb_Saturation_n, fmaxf(sqrtf(rtb_Gain_hc + rtb_Add4_d), 0.5F)) /
-          rtb_Integrator1_a;
+        rtb_Add3_c = 2.0F * rtb_MathFunction_f_idx_0 * arm_sin_f32(rtb_Add3_c) /
+          fminf(rtb_Saturation_n, fmaxf(sqrtf(rtb_Gain_hc + rtb_Subtract3_o),
+                 0.5F)) / rtb_Integrator1_a;
 
         /* Saturate: '<S176>/Saturation' */
         if (rtb_Add3_c > 0.314159274F) {
@@ -10934,15 +11001,15 @@ void FMS_step(void)
         if (fabsf(rtb_Add3_c) > 3.14159274F) {
           /* Signum: '<S161>/Sign' */
           if (rtb_Add3_c < 0.0F) {
-            rtb_Subtract3_od = -1.0F;
+            rtb_Subtract3_o = -1.0F;
           } else if (rtb_Add3_c > 0.0F) {
-            rtb_Subtract3_od = 1.0F;
+            rtb_Subtract3_o = 1.0F;
           } else {
-            rtb_Subtract3_od = rtb_Add3_c;
+            rtb_Subtract3_o = rtb_Add3_c;
           }
 
           /* End of Signum: '<S161>/Sign' */
-          rtb_Add3_c -= 6.28318548F * rtb_Subtract3_od;
+          rtb_Add3_c -= 6.28318548F * rtb_Subtract3_o;
         }
 
         /* End of Switch: '<S161>/Switch' */
@@ -10950,7 +11017,7 @@ void FMS_step(void)
         /* Sum: '<S158>/Sum' incorporates:
          *  Delay: '<S158>/Delay'
          */
-        rtb_Subtract3_od = rtb_Add3_c + FMS_DW.Delay_DSTATE_h;
+        rtb_Subtract3_o = rtb_Add3_c + FMS_DW.Delay_DSTATE_h;
 
         /* Product: '<S166>/Multiply1' incorporates:
          *  Constant: '<S166>/const1'
@@ -10962,15 +11029,15 @@ void FMS_step(void)
          *  DiscreteIntegrator: '<S160>/Integrator1'
          *  Sum: '<S160>/Subtract'
          */
-        B = (FMS_DW.Integrator1_DSTATE_p - rtb_Subtract3_od) + rtb_Add3_c;
+        B = (FMS_DW.Integrator1_DSTATE_p - rtb_Subtract3_o) + rtb_Add3_c;
 
         /* Signum: '<S166>/Sign' */
         if (B < 0.0F) {
-          rtb_Subtract3_od = -1.0F;
+          rtb_Subtract3_o = -1.0F;
         } else if (B > 0.0F) {
-          rtb_Subtract3_od = 1.0F;
+          rtb_Subtract3_o = 1.0F;
         } else {
-          rtb_Subtract3_od = B;
+          rtb_Subtract3_o = B;
         }
 
         /* End of Signum: '<S166>/Sign' */
@@ -10985,17 +11052,17 @@ void FMS_step(void)
          *  Sum: '<S166>/Add1'
          *  Sum: '<S166>/Subtract'
          */
-        rtb_Rem_g = (sqrtf((8.0F * fabsf(B) + FMS_ConstB.d) * FMS_ConstB.d) -
-                     FMS_ConstB.d) * 0.5F * rtb_Subtract3_od + rtb_Add3_c;
+        rtb_Gain_hc = (sqrtf((8.0F * fabsf(B) + FMS_ConstB.d_j) * FMS_ConstB.d_j)
+                       - FMS_ConstB.d_j) * 0.5F * rtb_Subtract3_o + rtb_Add3_c;
 
         /* Sum: '<S166>/Add4' */
-        rtb_Subtract3_od = (B - rtb_Rem_g) + rtb_Add3_c;
+        rtb_Subtract3_o = (B - rtb_Gain_hc) + rtb_Add3_c;
 
         /* Sum: '<S166>/Add3' */
-        rtb_Add3_c = B + FMS_ConstB.d;
+        rtb_Add3_c = B + FMS_ConstB.d_j;
 
         /* Sum: '<S166>/Subtract1' */
-        B -= FMS_ConstB.d;
+        B -= FMS_ConstB.d_j;
 
         /* Signum: '<S166>/Sign1' */
         if (rtb_Add3_c < 0.0F) {
@@ -11024,35 +11091,35 @@ void FMS_step(void)
          *  Product: '<S166>/Multiply4'
          *  Sum: '<S166>/Subtract2'
          */
-        rtb_Rem_g += (rtb_Add3_c - B) * 0.5F * rtb_Subtract3_od;
+        rtb_Gain_hc += (rtb_Add3_c - B) * 0.5F * rtb_Subtract3_o;
 
         /* Sum: '<S166>/Add6' */
-        rtb_Add3_c = rtb_Rem_g + FMS_ConstB.d;
+        rtb_Add3_c = rtb_Gain_hc + FMS_ConstB.d_j;
 
         /* Sum: '<S166>/Subtract3' */
-        rtb_Add4_d = rtb_Rem_g - FMS_ConstB.d;
+        rtb_Subtract3_o = rtb_Gain_hc - FMS_ConstB.d_j;
 
         /* Product: '<S166>/Divide' */
-        rtb_Subtract3_od = rtb_Rem_g / FMS_ConstB.d;
+        rtb_Add4_d = rtb_Gain_hc / FMS_ConstB.d_j;
 
         /* Signum: '<S166>/Sign5' incorporates:
          *  Signum: '<S166>/Sign6'
          */
-        if (rtb_Rem_g < 0.0F) {
-          rtb_Switch2_m = -1.0F;
+        if (rtb_Gain_hc < 0.0F) {
+          rtb_Integrator1_a = -1.0F;
 
           /* Signum: '<S166>/Sign6' */
-          rtb_Gain_hc = -1.0F;
-        } else if (rtb_Rem_g > 0.0F) {
-          rtb_Switch2_m = 1.0F;
+          rtb_MathFunction_p_idx_0 = -1.0F;
+        } else if (rtb_Gain_hc > 0.0F) {
+          rtb_Integrator1_a = 1.0F;
 
           /* Signum: '<S166>/Sign6' */
-          rtb_Gain_hc = 1.0F;
+          rtb_MathFunction_p_idx_0 = 1.0F;
         } else {
-          rtb_Switch2_m = rtb_Rem_g;
+          rtb_Integrator1_a = rtb_Gain_hc;
 
           /* Signum: '<S166>/Sign6' */
-          rtb_Gain_hc = rtb_Rem_g;
+          rtb_MathFunction_p_idx_0 = rtb_Gain_hc;
         }
 
         /* End of Signum: '<S166>/Sign5' */
@@ -11065,8 +11132,8 @@ void FMS_step(void)
          *  SignalConversion: '<S31>/TmpSignal ConversionAtSignal Copy3Inport1'
          *  Sum: '<S158>/Sum1'
          */
-        rtb_Rem_g = rt_remf(FMS_B.Cmd_In.set_yaw - FMS_U.INS_Out.psi,
-                            6.28318548F);
+        rtb_Gain_hc = rt_remf(FMS_B.Cmd_In.set_yaw - FMS_U.INS_Out.psi,
+                              6.28318548F);
 
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
 
@@ -11078,31 +11145,31 @@ void FMS_step(void)
          *  RelationalOperator: '<S168>/Compare'
          *  Sum: '<S162>/Add'
          */
-        if (fabsf(rtb_Rem_g) > 3.14159274F) {
+        if (fabsf(rtb_Gain_hc) > 3.14159274F) {
           /* Signum: '<S162>/Sign' */
-          if (rtb_Rem_g < 0.0F) {
-            rtb_Integrator1_a = -1.0F;
-          } else if (rtb_Rem_g > 0.0F) {
-            rtb_Integrator1_a = 1.0F;
+          if (rtb_Gain_hc < 0.0F) {
+            rtb_MathFunction_f_idx_0 = -1.0F;
+          } else if (rtb_Gain_hc > 0.0F) {
+            rtb_MathFunction_f_idx_0 = 1.0F;
           } else {
-            rtb_Integrator1_a = rtb_Rem_g;
+            rtb_MathFunction_f_idx_0 = rtb_Gain_hc;
           }
 
           /* End of Signum: '<S162>/Sign' */
-          rtb_Rem_g -= 6.28318548F * rtb_Integrator1_a;
+          rtb_Gain_hc -= 6.28318548F * rtb_MathFunction_f_idx_0;
         }
 
         /* End of Switch: '<S162>/Switch' */
 
         /* Abs: '<S156>/Abs' */
-        rtb_Rem_g = fabsf(rtb_Rem_g);
+        rtb_Gain_hc = fabsf(rtb_Gain_hc);
 
         /* Update for DiscreteIntegrator: '<S178>/Discrete-Time Integrator' incorporates:
          *  Constant: '<S170>/Constant'
          *  RelationalOperator: '<S170>/Compare'
          */
-        FMS_DW.DiscreteTimeIntegrator_DSTATE_k = (uint8_T)((uint32_T)(rtb_Rem_g <=
-          0.17453292F) + FMS_DW.DiscreteTimeIntegrator_DSTATE_k);
+        FMS_DW.DiscreteTimeIntegrator_DSTATE_k = (uint8_T)((uint32_T)
+          (rtb_Gain_hc <= 0.17453292F) + FMS_DW.DiscreteTimeIntegrator_DSTATE_k);
         if (FMS_DW.DiscreteTimeIntegrator_DSTATE_k >= 100) {
           FMS_DW.DiscreteTimeIntegrator_DSTATE_k = 100U;
         } else {
@@ -11147,11 +11214,11 @@ void FMS_step(void)
         /* End of Signum: '<S166>/Sign3' */
 
         /* Signum: '<S166>/Sign4' */
-        if (rtb_Add4_d < 0.0F) {
-          rtb_Add4_d = -1.0F;
+        if (rtb_Subtract3_o < 0.0F) {
+          rtb_Subtract3_o = -1.0F;
         } else {
-          if (rtb_Add4_d > 0.0F) {
-            rtb_Add4_d = 1.0F;
+          if (rtb_Subtract3_o > 0.0F) {
+            rtb_Subtract3_o = 1.0F;
           }
         }
 
@@ -11166,9 +11233,9 @@ void FMS_step(void)
          *  Sum: '<S166>/Subtract5'
          *  Sum: '<S166>/Subtract6'
          */
-        FMS_DW.Integrator_DSTATE_i += ((rtb_Subtract3_od - rtb_Switch2_m) *
-          FMS_ConstB.Gain4 * ((rtb_Add3_c - rtb_Add4_d) * 0.5F) - rtb_Gain_hc *
-          1.04719758F) * 0.004F;
+        FMS_DW.Integrator_DSTATE_i += ((rtb_Add4_d - rtb_Integrator1_a) *
+          FMS_ConstB.Gain4_c5 * ((rtb_Add3_c - rtb_Subtract3_o) * 0.5F) -
+          rtb_MathFunction_p_idx_0 * 1.04719758F) * 0.004F;
         if (FMS_DW.Integrator_DSTATE_i >= FMS_PARAM.MC_YAWRATE_LIM) {
           FMS_DW.Integrator_DSTATE_i = FMS_PARAM.MC_YAWRATE_LIM;
         } else {
@@ -11378,7 +11445,8 @@ void FMS_step(void)
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
 
         /* Gain: '<S130>/Gain' */
-        rtb_Add4_d = 1.0F / (1.0F - FMS_PARAM.MC_ROLL_DZ) * rtb_Saturation_n;
+        rtb_Subtract3_o = 1.0F / (1.0F - FMS_PARAM.MC_ROLL_DZ) *
+          rtb_Saturation_n;
 
         /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
         /* DeadZone: '<S131>/Dead Zone' incorporates:
@@ -11398,7 +11466,7 @@ void FMS_step(void)
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
 
         /* Gain: '<S131>/Gain' */
-        rtb_Subtract3_od = 1.0F / (1.0F - FMS_PARAM.MC_PITCH_DZ) *
+        rtb_MathFunction_f_idx_0 = 1.0F / (1.0F - FMS_PARAM.MC_PITCH_DZ) *
           rtb_Saturation_n;
 
         /* Sum: '<S134>/Sum of Elements' incorporates:
@@ -11407,8 +11475,8 @@ void FMS_step(void)
          *  Sum: '<S135>/Sum of Elements'
          *  Switch: '<S126>/Switch'
          */
-        rtb_Saturation_n = rtb_Add4_d * rtb_Add4_d + rtb_Subtract3_od *
-          rtb_Subtract3_od;
+        rtb_Saturation_n = rtb_Subtract3_o * rtb_Subtract3_o +
+          rtb_MathFunction_f_idx_0 * rtb_MathFunction_f_idx_0;
 
         /* Switch: '<S126>/Switch' incorporates:
          *  Constant: '<S129>/Constant'
@@ -11436,8 +11504,8 @@ void FMS_step(void)
            *  Product: '<S135>/Product'
            */
           if (rtb_Saturation_n > 0.0F) {
-            rtb_MatrixConcatenate3[0] = rtb_Add4_d;
-            rtb_MatrixConcatenate3[1] = rtb_Subtract3_od;
+            rtb_MatrixConcatenate3[0] = rtb_Subtract3_o;
+            rtb_MatrixConcatenate3[1] = rtb_MathFunction_f_idx_0;
             rtb_MatrixConcatenate3[2] = rtb_Saturation_n;
           } else {
             rtb_MatrixConcatenate3[0] = 0.0F;
@@ -11446,9 +11514,9 @@ void FMS_step(void)
           }
 
           /* End of Switch: '<S135>/Switch' */
-          rtb_Add4_d = rtb_MatrixConcatenate3[0] / rtb_MatrixConcatenate3[2];
-          rtb_Subtract3_od = rtb_MatrixConcatenate3[1] / rtb_MatrixConcatenate3
-            [2];
+          rtb_Subtract3_o = rtb_MatrixConcatenate3[0] / rtb_MatrixConcatenate3[2];
+          rtb_MathFunction_f_idx_0 = rtb_MatrixConcatenate3[1] /
+            rtb_MatrixConcatenate3[2];
         }
 
         /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
@@ -11463,7 +11531,7 @@ void FMS_step(void)
          *  Constant: '<S136>/const1'
          *  DiscreteIntegrator: '<S132>/Integrator'
          */
-        rtb_Switch2_m = FMS_DW.Integrator_DSTATE_a * 0.04F;
+        rtb_Integrator1_a = FMS_DW.Integrator_DSTATE_a * 0.04F;
 
         /* Sum: '<S136>/Add' incorporates:
          *  DataTypeConversion: '<S126>/Data Type Conversion'
@@ -11472,38 +11540,17 @@ void FMS_step(void)
          *  Product: '<S126>/Multiply'
          *  Sum: '<S132>/Subtract'
          */
-        rtb_Integrator1_a = (FMS_DW.Integrator1_DSTATE_k - FMS_PARAM.MC_ATT_LIM *
-                             rtb_Add4_d * (real32_T)
-                             rtb_FixPtRelationalOperator_me) + rtb_Switch2_m;
-
-        /* Saturate: '<S136>/Saturation' incorporates:
-         *  Constant: '<S132>/Constant'
-         */
-        if (FMS_PARAM.MC_STICK_SENS > 1.0F) {
-          rtb_Saturation_n = 1.0F;
-        } else if (FMS_PARAM.MC_STICK_SENS < 0.0F) {
-          rtb_Saturation_n = 0.0F;
-        } else {
-          rtb_Saturation_n = FMS_PARAM.MC_STICK_SENS;
-        }
-
-        /* End of Saturate: '<S136>/Saturation' */
-
-        /* Product: '<S136>/Multiply7' incorporates:
-         *  Constant: '<S136>/const'
-         */
-        rtb_MathFunction_f_idx_1 = 31.415926F * rtb_Saturation_n;
-
-        /* Product: '<S136>/Multiply' */
-        rtb_Gain_hc = rtb_MathFunction_f_idx_1 * FMS_ConstB.Square_c;
+        rtb_Saturation_n = (FMS_DW.Integrator1_DSTATE_k - FMS_PARAM.MC_ATT_LIM *
+                            rtb_Subtract3_o * (real32_T)
+                            rtb_FixPtRelationalOperator_me) + rtb_Integrator1_a;
 
         /* Signum: '<S136>/Sign' */
-        if (rtb_Integrator1_a < 0.0F) {
-          rtb_Saturation_n = -1.0F;
-        } else if (rtb_Integrator1_a > 0.0F) {
-          rtb_Saturation_n = 1.0F;
+        if (rtb_Saturation_n < 0.0F) {
+          rtb_Add3_c = -1.0F;
+        } else if (rtb_Saturation_n > 0.0F) {
+          rtb_Add3_c = 1.0F;
         } else {
-          rtb_Saturation_n = rtb_Integrator1_a;
+          rtb_Add3_c = rtb_Saturation_n;
         }
 
         /* End of Signum: '<S136>/Sign' */
@@ -11518,20 +11565,28 @@ void FMS_step(void)
          *  Sum: '<S136>/Add1'
          *  Sum: '<S136>/Subtract'
          */
-        rtb_Saturation_n = (sqrtf((8.0F * fabsf(rtb_Integrator1_a) + rtb_Gain_hc)
-          * rtb_Gain_hc) - rtb_Gain_hc) * 0.5F * rtb_Saturation_n +
-          rtb_Switch2_m;
-
-        /* Sum: '<S136>/Add4' */
-        rtb_Add4_d = (rtb_Integrator1_a - rtb_Saturation_n) + rtb_Switch2_m;
-
-        /* Sum: '<S136>/Add3' */
-        rtb_Add3_c = rtb_Integrator1_a + rtb_Gain_hc;
+        rtb_Add4_d = (real32_T)((sqrt((8.0F * fabsf(rtb_Saturation_n) +
+          FMS_ConstB.d_p) * FMS_ConstB.d_p) - FMS_ConstB.d_p) * 0.5 * rtb_Add3_c)
+          + rtb_Integrator1_a;
 
         /* Sum: '<S136>/Subtract1' */
-        rtb_Integrator1_a -= rtb_Gain_hc;
+        rtb_Add3_c = (real32_T)(rtb_Saturation_n - FMS_ConstB.d_p);
+
+        /* Sum: '<S136>/Add3' */
+        rtb_Subtract3_o = (real32_T)(rtb_Saturation_n + FMS_ConstB.d_p);
 
         /* Signum: '<S136>/Sign1' */
+        if (rtb_Subtract3_o < 0.0F) {
+          rtb_Subtract3_o = -1.0F;
+        } else {
+          if (rtb_Subtract3_o > 0.0F) {
+            rtb_Subtract3_o = 1.0F;
+          }
+        }
+
+        /* End of Signum: '<S136>/Sign1' */
+
+        /* Signum: '<S136>/Sign2' */
         if (rtb_Add3_c < 0.0F) {
           rtb_Add3_c = -1.0F;
         } else {
@@ -11540,39 +11595,30 @@ void FMS_step(void)
           }
         }
 
-        /* End of Signum: '<S136>/Sign1' */
-
-        /* Signum: '<S136>/Sign2' */
-        if (rtb_Integrator1_a < 0.0F) {
-          rtb_Integrator1_a = -1.0F;
-        } else {
-          if (rtb_Integrator1_a > 0.0F) {
-            rtb_Integrator1_a = 1.0F;
-          }
-        }
-
         /* End of Signum: '<S136>/Sign2' */
 
         /* Sum: '<S136>/Add5' incorporates:
          *  Gain: '<S136>/Gain2'
          *  Product: '<S136>/Multiply4'
+         *  Sum: '<S136>/Add4'
          *  Sum: '<S136>/Subtract2'
          */
-        rtb_Saturation_n += (rtb_Add3_c - rtb_Integrator1_a) * 0.5F * rtb_Add4_d;
+        rtb_Add4_d += ((rtb_Saturation_n - rtb_Add4_d) + rtb_Integrator1_a) *
+          ((rtb_Subtract3_o - rtb_Add3_c) * 0.5F);
 
         /* Sum: '<S136>/Add6' */
-        rtb_Add3_c = rtb_Saturation_n + rtb_Gain_hc;
+        rtb_Add3_c = (real32_T)(rtb_Add4_d + FMS_ConstB.d_p);
 
         /* Sum: '<S136>/Subtract3' */
-        rtb_Add4_d = rtb_Saturation_n - rtb_Gain_hc;
+        rtb_Subtract3_o = (real32_T)(rtb_Add4_d - FMS_ConstB.d_p);
 
         /* Signum: '<S136>/Sign5' */
-        if (rtb_Saturation_n < 0.0F) {
-          rtb_Switch2_m = -1.0F;
-        } else if (rtb_Saturation_n > 0.0F) {
-          rtb_Switch2_m = 1.0F;
+        if (rtb_Add4_d < 0.0F) {
+          rtb_Saturation_n = -1.0F;
+        } else if (rtb_Add4_d > 0.0F) {
+          rtb_Saturation_n = 1.0F;
         } else {
-          rtb_Switch2_m = rtb_Saturation_n;
+          rtb_Saturation_n = rtb_Add4_d;
         }
 
         /* End of Signum: '<S136>/Sign5' */
@@ -11589,6 +11635,26 @@ void FMS_step(void)
         /* End of Signum: '<S136>/Sign3' */
 
         /* Signum: '<S136>/Sign4' */
+        if (rtb_Subtract3_o < 0.0F) {
+          rtb_Subtract3_o = -1.0F;
+        } else {
+          if (rtb_Subtract3_o > 0.0F) {
+            rtb_Subtract3_o = 1.0F;
+          }
+        }
+
+        /* End of Signum: '<S136>/Sign4' */
+
+        /* Product: '<S136>/Multiply5' incorporates:
+         *  Gain: '<S136>/Gain3'
+         *  Product: '<S136>/Divide'
+         *  Sum: '<S136>/Subtract4'
+         *  Sum: '<S136>/Subtract5'
+         */
+        rtb_Gain = (rtb_Add4_d / FMS_ConstB.d_p - rtb_Saturation_n) *
+          FMS_ConstB.Gain4_l * ((rtb_Add3_c - rtb_Subtract3_o) * 0.5F);
+
+        /* Signum: '<S136>/Sign6' */
         if (rtb_Add4_d < 0.0F) {
           rtb_Add4_d = -1.0F;
         } else {
@@ -11597,31 +11663,7 @@ void FMS_step(void)
           }
         }
 
-        /* End of Signum: '<S136>/Sign4' */
-
-        /* Product: '<S136>/Multiply5' incorporates:
-         *  Gain: '<S136>/Gain3'
-         *  Gain: '<S136>/Gain4'
-         *  Product: '<S136>/Divide'
-         *  Sum: '<S136>/Subtract4'
-         *  Sum: '<S136>/Subtract5'
-         */
-        rtb_Add4_d = (rtb_Saturation_n / rtb_Gain_hc - rtb_Switch2_m) *
-          -rtb_MathFunction_f_idx_1 * ((rtb_Add3_c - rtb_Add4_d) * 0.5F);
-
-        /* Signum: '<S136>/Sign6' */
-        if (rtb_Saturation_n < 0.0F) {
-          rtb_Saturation_n = -1.0F;
-        } else {
-          if (rtb_Saturation_n > 0.0F) {
-            rtb_Saturation_n = 1.0F;
-          }
-        }
-
         /* End of Signum: '<S136>/Sign6' */
-
-        /* Product: '<S136>/Multiply6' */
-        rtb_Rem_g = rtb_Saturation_n * rtb_MathFunction_f_idx_1;
 
         /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
         /* Chart: '<S139>/Motion State' incorporates:
@@ -11792,7 +11834,7 @@ void FMS_step(void)
          *  Constant: '<S137>/const1'
          *  DiscreteIntegrator: '<S133>/Integrator'
          */
-        rtb_Gain_hc = FMS_DW.Integrator_DSTATE_b * 0.04F;
+        rtb_Integrator1_a = FMS_DW.Integrator_DSTATE_b * 0.04F;
 
         /* Sum: '<S137>/Add' incorporates:
          *  DataTypeConversion: '<S126>/Data Type Conversion'
@@ -11801,38 +11843,17 @@ void FMS_step(void)
          *  Product: '<S126>/Multiply1'
          *  Sum: '<S133>/Subtract'
          */
-        rtb_MathFunction_f_idx_1 = (FMS_DW.Integrator1_DSTATE_nf -
-          -FMS_PARAM.MC_ATT_LIM * rtb_Subtract3_od * (real32_T)
-          rtb_FixPtRelationalOperator_me) + rtb_Gain_hc;
-
-        /* Saturate: '<S137>/Saturation' incorporates:
-         *  Constant: '<S133>/Constant'
-         */
-        if (FMS_PARAM.MC_STICK_SENS > 1.0F) {
-          rtb_Saturation_n = 1.0F;
-        } else if (FMS_PARAM.MC_STICK_SENS < 0.0F) {
-          rtb_Saturation_n = 0.0F;
-        } else {
-          rtb_Saturation_n = FMS_PARAM.MC_STICK_SENS;
-        }
-
-        /* End of Saturate: '<S137>/Saturation' */
-
-        /* Product: '<S137>/Multiply7' incorporates:
-         *  Constant: '<S137>/const'
-         */
-        rtb_Integrator1_a = 31.415926F * rtb_Saturation_n;
-
-        /* Product: '<S137>/Multiply' */
-        rtb_Switch2_m = rtb_Integrator1_a * FMS_ConstB.Square_b;
+        rtb_Saturation_n = (FMS_DW.Integrator1_DSTATE_nf - -FMS_PARAM.MC_ATT_LIM
+                            * rtb_MathFunction_f_idx_0 * (real32_T)
+                            rtb_FixPtRelationalOperator_me) + rtb_Integrator1_a;
 
         /* Signum: '<S137>/Sign' */
-        if (rtb_MathFunction_f_idx_1 < 0.0F) {
-          rtb_Saturation_n = -1.0F;
-        } else if (rtb_MathFunction_f_idx_1 > 0.0F) {
-          rtb_Saturation_n = 1.0F;
+        if (rtb_Saturation_n < 0.0F) {
+          rtb_Add3_c = -1.0F;
+        } else if (rtb_Saturation_n > 0.0F) {
+          rtb_Add3_c = 1.0F;
         } else {
-          rtb_Saturation_n = rtb_MathFunction_f_idx_1;
+          rtb_Add3_c = rtb_Saturation_n;
         }
 
         /* End of Signum: '<S137>/Sign' */
@@ -11847,37 +11868,33 @@ void FMS_step(void)
          *  Sum: '<S137>/Add1'
          *  Sum: '<S137>/Subtract'
          */
-        rtb_Saturation_n = (sqrtf((8.0F * fabsf(rtb_MathFunction_f_idx_1) +
-          rtb_Switch2_m) * rtb_Switch2_m) - rtb_Switch2_m) * 0.5F *
-          rtb_Saturation_n + rtb_Gain_hc;
-
-        /* Sum: '<S137>/Add4' */
-        rtb_Subtract3_od = (rtb_MathFunction_f_idx_1 - rtb_Saturation_n) +
-          rtb_Gain_hc;
-
-        /* Sum: '<S137>/Add3' */
-        rtb_Add3_c = rtb_MathFunction_f_idx_1 + rtb_Switch2_m;
+        rtb_MathFunction_f_idx_0 = (real32_T)((sqrt((8.0F * fabsf
+          (rtb_Saturation_n) + FMS_ConstB.d_p0) * FMS_ConstB.d_p0) -
+          FMS_ConstB.d_p0) * 0.5 * rtb_Add3_c) + rtb_Integrator1_a;
 
         /* Sum: '<S137>/Subtract1' */
-        rtb_MathFunction_f_idx_1 -= rtb_Switch2_m;
+        rtb_Add3_c = (real32_T)(rtb_Saturation_n - FMS_ConstB.d_p0);
+
+        /* Sum: '<S137>/Add3' */
+        rtb_Subtract3_o = (real32_T)(rtb_Saturation_n + FMS_ConstB.d_p0);
 
         /* Signum: '<S137>/Sign1' */
-        if (rtb_Add3_c < 0.0F) {
-          rtb_Add3_c = -1.0F;
+        if (rtb_Subtract3_o < 0.0F) {
+          rtb_Subtract3_o = -1.0F;
         } else {
-          if (rtb_Add3_c > 0.0F) {
-            rtb_Add3_c = 1.0F;
+          if (rtb_Subtract3_o > 0.0F) {
+            rtb_Subtract3_o = 1.0F;
           }
         }
 
         /* End of Signum: '<S137>/Sign1' */
 
         /* Signum: '<S137>/Sign2' */
-        if (rtb_MathFunction_f_idx_1 < 0.0F) {
-          rtb_MathFunction_f_idx_1 = -1.0F;
+        if (rtb_Add3_c < 0.0F) {
+          rtb_Add3_c = -1.0F;
         } else {
-          if (rtb_MathFunction_f_idx_1 > 0.0F) {
-            rtb_MathFunction_f_idx_1 = 1.0F;
+          if (rtb_Add3_c > 0.0F) {
+            rtb_Add3_c = 1.0F;
           }
         }
 
@@ -11886,66 +11903,31 @@ void FMS_step(void)
         /* Sum: '<S137>/Add5' incorporates:
          *  Gain: '<S137>/Gain2'
          *  Product: '<S137>/Multiply4'
+         *  Sum: '<S137>/Add4'
          *  Sum: '<S137>/Subtract2'
          */
-        rtb_Saturation_n += (rtb_Add3_c - rtb_MathFunction_f_idx_1) * 0.5F *
-          rtb_Subtract3_od;
-
-        /* Update for DiscreteIntegrator: '<S132>/Integrator1' incorporates:
-         *  DiscreteIntegrator: '<S132>/Integrator'
-         */
-        FMS_DW.Integrator1_DSTATE_k += 0.004F * FMS_DW.Integrator_DSTATE_a;
-
-        /* Update for DiscreteIntegrator: '<S132>/Integrator' incorporates:
-         *  Sum: '<S136>/Subtract6'
-         */
-        FMS_DW.Integrator_DSTATE_a += (rtb_Add4_d - rtb_Rem_g) * 0.004F;
-
-        /* Update for DiscreteIntegrator: '<S133>/Integrator1' incorporates:
-         *  DiscreteIntegrator: '<S133>/Integrator'
-         */
-        FMS_DW.Integrator1_DSTATE_nf += 0.004F * FMS_DW.Integrator_DSTATE_b;
-
-        /* Sum: '<S137>/Subtract3' */
-        rtb_Add3_c = rtb_Saturation_n - rtb_Switch2_m;
+        rtb_MathFunction_f_idx_0 += ((rtb_Saturation_n -
+          rtb_MathFunction_f_idx_0) + rtb_Integrator1_a) * ((rtb_Subtract3_o -
+          rtb_Add3_c) * 0.5F);
 
         /* Sum: '<S137>/Add6' */
-        rtb_Add4_d = rtb_Saturation_n + rtb_Switch2_m;
+        rtb_Add3_c = (real32_T)(rtb_MathFunction_f_idx_0 + FMS_ConstB.d_p0);
 
-        /* Signum: '<S137>/Sign5' incorporates:
-         *  Signum: '<S137>/Sign6'
-         */
-        if (rtb_Saturation_n < 0.0F) {
-          rtb_Gain_hc = -1.0F;
+        /* Sum: '<S137>/Subtract3' */
+        rtb_Subtract3_o = (real32_T)(rtb_MathFunction_f_idx_0 - FMS_ConstB.d_p0);
 
-          /* Signum: '<S137>/Sign6' */
-          rtb_MathFunction_p_idx_0 = -1.0F;
-        } else if (rtb_Saturation_n > 0.0F) {
-          rtb_Gain_hc = 1.0F;
-
-          /* Signum: '<S137>/Sign6' */
-          rtb_MathFunction_p_idx_0 = 1.0F;
+        /* Signum: '<S137>/Sign5' */
+        if (rtb_MathFunction_f_idx_0 < 0.0F) {
+          rtb_Saturation_n = -1.0F;
+        } else if (rtb_MathFunction_f_idx_0 > 0.0F) {
+          rtb_Saturation_n = 1.0F;
         } else {
-          rtb_Gain_hc = rtb_Saturation_n;
-
-          /* Signum: '<S137>/Sign6' */
-          rtb_MathFunction_p_idx_0 = rtb_Saturation_n;
+          rtb_Saturation_n = rtb_MathFunction_f_idx_0;
         }
 
         /* End of Signum: '<S137>/Sign5' */
 
         /* Signum: '<S137>/Sign3' */
-        if (rtb_Add4_d < 0.0F) {
-          rtb_Add4_d = -1.0F;
-        } else {
-          if (rtb_Add4_d > 0.0F) {
-            rtb_Add4_d = 1.0F;
-          }
-        }
-
-        /* End of Signum: '<S137>/Sign3' */
-
-        /* Signum: '<S137>/Sign4' */
         if (rtb_Add3_c < 0.0F) {
           rtb_Add3_c = -1.0F;
         } else {
@@ -11954,21 +11936,64 @@ void FMS_step(void)
           }
         }
 
+        /* End of Signum: '<S137>/Sign3' */
+
+        /* Signum: '<S137>/Sign4' */
+        if (rtb_Subtract3_o < 0.0F) {
+          rtb_Subtract3_o = -1.0F;
+        } else {
+          if (rtb_Subtract3_o > 0.0F) {
+            rtb_Subtract3_o = 1.0F;
+          }
+        }
+
         /* End of Signum: '<S137>/Sign4' */
 
-        /* Update for DiscreteIntegrator: '<S133>/Integrator' incorporates:
+        /* Product: '<S137>/Multiply5' incorporates:
          *  Gain: '<S137>/Gain3'
-         *  Gain: '<S137>/Gain4'
          *  Product: '<S137>/Divide'
-         *  Product: '<S137>/Multiply5'
-         *  Product: '<S137>/Multiply6'
          *  Sum: '<S137>/Subtract4'
          *  Sum: '<S137>/Subtract5'
+         */
+        rtb_Multiply_l5_idx_0 = (rtb_MathFunction_f_idx_0 / FMS_ConstB.d_p0 -
+          rtb_Saturation_n) * FMS_ConstB.Gain4_d * ((rtb_Add3_c -
+          rtb_Subtract3_o) * 0.5F);
+
+        /* Signum: '<S137>/Sign6' */
+        if (rtb_MathFunction_f_idx_0 < 0.0F) {
+          rtb_MathFunction_f_idx_0 = -1.0F;
+        } else {
+          if (rtb_MathFunction_f_idx_0 > 0.0F) {
+            rtb_MathFunction_f_idx_0 = 1.0F;
+          }
+        }
+
+        /* End of Signum: '<S137>/Sign6' */
+
+        /* Update for DiscreteIntegrator: '<S132>/Integrator1' incorporates:
+         *  DiscreteIntegrator: '<S132>/Integrator'
+         */
+        FMS_DW.Integrator1_DSTATE_k += 0.004F * FMS_DW.Integrator_DSTATE_a;
+
+        /* Update for DiscreteIntegrator: '<S132>/Integrator' incorporates:
+         *  Product: '<S136>/Multiply6'
+         *  Sum: '<S136>/Subtract6'
+         */
+        FMS_DW.Integrator_DSTATE_a += (real32_T)(rtb_Gain - (real32_T)
+          (rtb_Add4_d * FMS_ConstB.Multiply7_h)) * 0.004F;
+
+        /* Update for DiscreteIntegrator: '<S133>/Integrator1' incorporates:
+         *  DiscreteIntegrator: '<S133>/Integrator'
+         */
+        FMS_DW.Integrator1_DSTATE_nf += 0.004F * FMS_DW.Integrator_DSTATE_b;
+
+        /* Update for DiscreteIntegrator: '<S133>/Integrator' incorporates:
+         *  Product: '<S137>/Multiply6'
          *  Sum: '<S137>/Subtract6'
          */
-        FMS_DW.Integrator_DSTATE_b += ((rtb_Saturation_n / rtb_Switch2_m -
-          rtb_Gain_hc) * -rtb_Integrator1_a * ((rtb_Add4_d - rtb_Add3_c) * 0.5F)
-          - rtb_MathFunction_p_idx_0 * rtb_Integrator1_a) * 0.004F;
+        FMS_DW.Integrator_DSTATE_b += (real32_T)(rtb_Multiply_l5_idx_0 -
+          (real32_T)(rtb_MathFunction_f_idx_0 * FMS_ConstB.Multiply7_o)) *
+          0.004F;
 
         /* End of Outputs for SubSystem: '<S36>/Stabilize' */
         break;
@@ -12024,7 +12049,8 @@ void FMS_step(void)
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
 
         /* Gain: '<S63>/Gain' */
-        rtb_Add4_d = 1.0F / (1.0F - FMS_PARAM.MC_ROLL_DZ) * rtb_Saturation_n;
+        rtb_Subtract3_o = 1.0F / (1.0F - FMS_PARAM.MC_ROLL_DZ) *
+          rtb_Saturation_n;
 
         /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
         /* DeadZone: '<S64>/Dead Zone' incorporates:
@@ -12044,7 +12070,7 @@ void FMS_step(void)
         /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
 
         /* Gain: '<S64>/Gain' */
-        rtb_Subtract3_od = 1.0F / (1.0F - FMS_PARAM.MC_PITCH_DZ) *
+        rtb_MathFunction_f_idx_0 = 1.0F / (1.0F - FMS_PARAM.MC_PITCH_DZ) *
           rtb_Saturation_n;
 
         /* Sum: '<S67>/Sum of Elements' incorporates:
@@ -12053,8 +12079,8 @@ void FMS_step(void)
          *  Sum: '<S68>/Sum of Elements'
          *  Switch: '<S49>/Switch'
          */
-        rtb_Saturation_n = rtb_Add4_d * rtb_Add4_d + rtb_Subtract3_od *
-          rtb_Subtract3_od;
+        rtb_Saturation_n = rtb_Subtract3_o * rtb_Subtract3_o +
+          rtb_MathFunction_f_idx_0 * rtb_MathFunction_f_idx_0;
 
         /* Switch: '<S49>/Switch' incorporates:
          *  Constant: '<S62>/Constant'
@@ -12082,8 +12108,8 @@ void FMS_step(void)
            *  Product: '<S68>/Product'
            */
           if (rtb_Saturation_n > 0.0F) {
-            rtb_MatrixConcatenate3[0] = rtb_Add4_d;
-            rtb_MatrixConcatenate3[1] = rtb_Subtract3_od;
+            rtb_MatrixConcatenate3[0] = rtb_Subtract3_o;
+            rtb_MatrixConcatenate3[1] = rtb_MathFunction_f_idx_0;
             rtb_MatrixConcatenate3[2] = rtb_Saturation_n;
           } else {
             rtb_MatrixConcatenate3[0] = 0.0F;
@@ -12092,9 +12118,9 @@ void FMS_step(void)
           }
 
           /* End of Switch: '<S68>/Switch' */
-          rtb_Add4_d = rtb_MatrixConcatenate3[0] / rtb_MatrixConcatenate3[2];
-          rtb_Subtract3_od = rtb_MatrixConcatenate3[1] / rtb_MatrixConcatenate3
-            [2];
+          rtb_Subtract3_o = rtb_MatrixConcatenate3[0] / rtb_MatrixConcatenate3[2];
+          rtb_MathFunction_f_idx_0 = rtb_MatrixConcatenate3[1] /
+            rtb_MatrixConcatenate3[2];
         }
 
         /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
@@ -12109,7 +12135,7 @@ void FMS_step(void)
          *  Constant: '<S69>/const1'
          *  DiscreteIntegrator: '<S65>/Integrator'
          */
-        rtb_Switch2_m = FMS_DW.Integrator_DSTATE_c * 0.04F;
+        rtb_Integrator1_a = FMS_DW.Integrator_DSTATE_c * 0.04F;
 
         /* Sum: '<S69>/Add' incorporates:
          *  DataTypeConversion: '<S49>/Data Type Conversion'
@@ -12118,38 +12144,17 @@ void FMS_step(void)
          *  Product: '<S49>/Multiply'
          *  Sum: '<S65>/Subtract'
          */
-        rtb_Integrator1_a = (FMS_DW.Integrator1_DSTATE_n - FMS_PARAM.MC_ATT_LIM *
-                             rtb_Add4_d * (real32_T)
-                             rtb_FixPtRelationalOperator_me) + rtb_Switch2_m;
-
-        /* Saturate: '<S69>/Saturation' incorporates:
-         *  Constant: '<S65>/Constant'
-         */
-        if (FMS_PARAM.MC_STICK_SENS > 1.0F) {
-          rtb_Saturation_n = 1.0F;
-        } else if (FMS_PARAM.MC_STICK_SENS < 0.0F) {
-          rtb_Saturation_n = 0.0F;
-        } else {
-          rtb_Saturation_n = FMS_PARAM.MC_STICK_SENS;
-        }
-
-        /* End of Saturate: '<S69>/Saturation' */
-
-        /* Product: '<S69>/Multiply7' incorporates:
-         *  Constant: '<S69>/const'
-         */
-        rtb_MathFunction_f_idx_1 = 31.415926F * rtb_Saturation_n;
-
-        /* Product: '<S69>/Multiply' */
-        rtb_Saturation_n = rtb_MathFunction_f_idx_1 * FMS_ConstB.Square_m;
+        rtb_Add4_d = (FMS_DW.Integrator1_DSTATE_n - FMS_PARAM.MC_ATT_LIM *
+                      rtb_Subtract3_o * (real32_T)rtb_FixPtRelationalOperator_me)
+          + rtb_Integrator1_a;
 
         /* Signum: '<S69>/Sign' */
-        if (rtb_Integrator1_a < 0.0F) {
+        if (rtb_Add4_d < 0.0F) {
           rtb_Add3_c = -1.0F;
-        } else if (rtb_Integrator1_a > 0.0F) {
+        } else if (rtb_Add4_d > 0.0F) {
           rtb_Add3_c = 1.0F;
         } else {
-          rtb_Add3_c = rtb_Integrator1_a;
+          rtb_Add3_c = rtb_Add4_d;
         }
 
         /* End of Signum: '<S69>/Sign' */
@@ -12164,20 +12169,28 @@ void FMS_step(void)
          *  Sum: '<S69>/Add1'
          *  Sum: '<S69>/Subtract'
          */
-        rtb_Gain_hc = (sqrtf((8.0F * fabsf(rtb_Integrator1_a) + rtb_Saturation_n)
-                             * rtb_Saturation_n) - rtb_Saturation_n) * 0.5F *
-          rtb_Add3_c + rtb_Switch2_m;
-
-        /* Sum: '<S69>/Add4' */
-        rtb_Add4_d = (rtb_Integrator1_a - rtb_Gain_hc) + rtb_Switch2_m;
-
-        /* Sum: '<S69>/Add3' */
-        rtb_Add3_c = rtb_Integrator1_a + rtb_Saturation_n;
+        rtb_Saturation_n = (real32_T)((sqrt((8.0F * fabsf(rtb_Add4_d) +
+          FMS_ConstB.d) * FMS_ConstB.d) - FMS_ConstB.d) * 0.5 * rtb_Add3_c) +
+          rtb_Integrator1_a;
 
         /* Sum: '<S69>/Subtract1' */
-        rtb_Integrator1_a -= rtb_Saturation_n;
+        rtb_Add3_c = (real32_T)(rtb_Add4_d - FMS_ConstB.d);
+
+        /* Sum: '<S69>/Add3' */
+        rtb_Subtract3_o = (real32_T)(rtb_Add4_d + FMS_ConstB.d);
 
         /* Signum: '<S69>/Sign1' */
+        if (rtb_Subtract3_o < 0.0F) {
+          rtb_Subtract3_o = -1.0F;
+        } else {
+          if (rtb_Subtract3_o > 0.0F) {
+            rtb_Subtract3_o = 1.0F;
+          }
+        }
+
+        /* End of Signum: '<S69>/Sign1' */
+
+        /* Signum: '<S69>/Sign2' */
         if (rtb_Add3_c < 0.0F) {
           rtb_Add3_c = -1.0F;
         } else {
@@ -12186,39 +12199,30 @@ void FMS_step(void)
           }
         }
 
-        /* End of Signum: '<S69>/Sign1' */
-
-        /* Signum: '<S69>/Sign2' */
-        if (rtb_Integrator1_a < 0.0F) {
-          rtb_Integrator1_a = -1.0F;
-        } else {
-          if (rtb_Integrator1_a > 0.0F) {
-            rtb_Integrator1_a = 1.0F;
-          }
-        }
-
         /* End of Signum: '<S69>/Sign2' */
 
         /* Sum: '<S69>/Add5' incorporates:
          *  Gain: '<S69>/Gain2'
          *  Product: '<S69>/Multiply4'
+         *  Sum: '<S69>/Add4'
          *  Sum: '<S69>/Subtract2'
          */
-        rtb_Gain_hc += (rtb_Add3_c - rtb_Integrator1_a) * 0.5F * rtb_Add4_d;
+        rtb_Saturation_n += ((rtb_Add4_d - rtb_Saturation_n) + rtb_Integrator1_a)
+          * ((rtb_Subtract3_o - rtb_Add3_c) * 0.5F);
 
         /* Sum: '<S69>/Add6' */
-        rtb_Add3_c = rtb_Gain_hc + rtb_Saturation_n;
+        rtb_Add3_c = (real32_T)(rtb_Saturation_n + FMS_ConstB.d);
 
         /* Sum: '<S69>/Subtract3' */
-        rtb_Add4_d = rtb_Gain_hc - rtb_Saturation_n;
+        rtb_Subtract3_o = (real32_T)(rtb_Saturation_n - FMS_ConstB.d);
 
         /* Signum: '<S69>/Sign5' */
-        if (rtb_Gain_hc < 0.0F) {
-          rtb_Switch2_m = -1.0F;
-        } else if (rtb_Gain_hc > 0.0F) {
-          rtb_Switch2_m = 1.0F;
+        if (rtb_Saturation_n < 0.0F) {
+          rtb_Add4_d = -1.0F;
+        } else if (rtb_Saturation_n > 0.0F) {
+          rtb_Add4_d = 1.0F;
         } else {
-          rtb_Switch2_m = rtb_Gain_hc;
+          rtb_Add4_d = rtb_Saturation_n;
         }
 
         /* End of Signum: '<S69>/Sign5' */
@@ -12235,11 +12239,11 @@ void FMS_step(void)
         /* End of Signum: '<S69>/Sign3' */
 
         /* Signum: '<S69>/Sign4' */
-        if (rtb_Add4_d < 0.0F) {
-          rtb_Add4_d = -1.0F;
+        if (rtb_Subtract3_o < 0.0F) {
+          rtb_Subtract3_o = -1.0F;
         } else {
-          if (rtb_Add4_d > 0.0F) {
-            rtb_Add4_d = 1.0F;
+          if (rtb_Subtract3_o > 0.0F) {
+            rtb_Subtract3_o = 1.0F;
           }
         }
 
@@ -12247,27 +12251,29 @@ void FMS_step(void)
 
         /* Product: '<S69>/Multiply5' incorporates:
          *  Gain: '<S69>/Gain3'
-         *  Gain: '<S69>/Gain4'
          *  Product: '<S69>/Divide'
          *  Sum: '<S69>/Subtract4'
          *  Sum: '<S69>/Subtract5'
          */
-        rtb_Add4_d = (rtb_Gain_hc / rtb_Saturation_n - rtb_Switch2_m) *
-          -rtb_MathFunction_f_idx_1 * ((rtb_Add3_c - rtb_Add4_d) * 0.5F);
+        rtb_Gain = (rtb_Saturation_n / FMS_ConstB.d - rtb_Add4_d) *
+          FMS_ConstB.Gain4 * ((rtb_Add3_c - rtb_Subtract3_o) * 0.5F);
 
         /* Signum: '<S69>/Sign6' */
-        if (rtb_Gain_hc < 0.0F) {
-          rtb_Gain_hc = -1.0F;
+        if (rtb_Saturation_n < 0.0F) {
+          rtb_Saturation_n = -1.0F;
         } else {
-          if (rtb_Gain_hc > 0.0F) {
-            rtb_Gain_hc = 1.0F;
+          if (rtb_Saturation_n > 0.0F) {
+            rtb_Saturation_n = 1.0F;
           }
         }
 
         /* End of Signum: '<S69>/Sign6' */
 
-        /* Product: '<S69>/Multiply6' */
-        rtb_Rem_g = rtb_Gain_hc * rtb_MathFunction_f_idx_1;
+        /* Sum: '<S69>/Subtract6' incorporates:
+         *  Product: '<S69>/Multiply6'
+         */
+        rtb_Integrator1_a = (real32_T)(rtb_Gain - (real32_T)(rtb_Saturation_n *
+          FMS_ConstB.Multiply7));
 
         /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
         /* Chart: '<S52>/Motion Status' incorporates:
@@ -12350,16 +12356,16 @@ void FMS_step(void)
          *  SignalConversion: '<S31>/TmpSignal ConversionAtSignal Copy7Inport1'
          */
         if (FMS_B.Compare) {
-          rtb_Gain_hc = 0.5F;
+          rtb_Saturation_n = 0.5F;
         } else if (FMS_B.Merge_lf > FMS_PARAM.MC_VEL_Z_LIM) {
           /* Saturate: '<S51>/Saturation1' */
-          rtb_Gain_hc = FMS_PARAM.MC_VEL_Z_LIM;
+          rtb_Saturation_n = FMS_PARAM.MC_VEL_Z_LIM;
         } else if (FMS_B.Merge_lf < -FMS_PARAM.MC_VEL_Z_LIM) {
           /* Saturate: '<S51>/Saturation1' */
-          rtb_Gain_hc = -FMS_PARAM.MC_VEL_Z_LIM;
+          rtb_Saturation_n = -FMS_PARAM.MC_VEL_Z_LIM;
         } else {
           /* Saturate: '<S51>/Saturation1' */
-          rtb_Gain_hc = FMS_B.Merge_lf;
+          rtb_Saturation_n = FMS_B.Merge_lf;
         }
 
         /* End of Switch: '<S48>/Switch' */
@@ -12487,13 +12493,13 @@ void FMS_step(void)
         /* BusAssignment: '<S42>/Bus Assignment' incorporates:
          *  Outport: '<Root>/FMS_Out'
          */
-        FMS_Y.FMS_Out.w_cmd = rtb_Gain_hc;
+        FMS_Y.FMS_Out.w_cmd = rtb_Saturation_n;
 
         /* Product: '<S70>/Multiply1' incorporates:
          *  Constant: '<S70>/const1'
          *  DiscreteIntegrator: '<S66>/Integrator'
          */
-        rtb_Gain_hc = FMS_DW.Integrator_DSTATE_g * 0.04F;
+        rtb_Saturation_n = FMS_DW.Integrator_DSTATE_g * 0.04F;
 
         /* Sum: '<S70>/Add' incorporates:
          *  DataTypeConversion: '<S49>/Data Type Conversion'
@@ -12502,38 +12508,17 @@ void FMS_step(void)
          *  Product: '<S49>/Multiply1'
          *  Sum: '<S66>/Subtract'
          */
-        rtb_MathFunction_f_idx_1 = (FMS_DW.Integrator1_DSTATE_i -
-          -FMS_PARAM.MC_ATT_LIM * rtb_Subtract3_od * (real32_T)
-          rtb_FixPtRelationalOperator_me) + rtb_Gain_hc;
-
-        /* Saturate: '<S70>/Saturation' incorporates:
-         *  Constant: '<S66>/Constant'
-         */
-        if (FMS_PARAM.MC_STICK_SENS > 1.0F) {
-          rtb_Saturation_n = 1.0F;
-        } else if (FMS_PARAM.MC_STICK_SENS < 0.0F) {
-          rtb_Saturation_n = 0.0F;
-        } else {
-          rtb_Saturation_n = FMS_PARAM.MC_STICK_SENS;
-        }
-
-        /* End of Saturate: '<S70>/Saturation' */
-
-        /* Product: '<S70>/Multiply7' incorporates:
-         *  Constant: '<S70>/const'
-         */
-        rtb_Integrator1_a = 31.415926F * rtb_Saturation_n;
-
-        /* Product: '<S70>/Multiply' */
-        rtb_Switch2_m = rtb_Integrator1_a * FMS_ConstB.Square_i;
+        rtb_Add4_d = (FMS_DW.Integrator1_DSTATE_i - -FMS_PARAM.MC_ATT_LIM *
+                      rtb_MathFunction_f_idx_0 * (real32_T)
+                      rtb_FixPtRelationalOperator_me) + rtb_Saturation_n;
 
         /* Signum: '<S70>/Sign' */
-        if (rtb_MathFunction_f_idx_1 < 0.0F) {
-          rtb_Saturation_n = -1.0F;
-        } else if (rtb_MathFunction_f_idx_1 > 0.0F) {
-          rtb_Saturation_n = 1.0F;
+        if (rtb_Add4_d < 0.0F) {
+          rtb_Add3_c = -1.0F;
+        } else if (rtb_Add4_d > 0.0F) {
+          rtb_Add3_c = 1.0F;
         } else {
-          rtb_Saturation_n = rtb_MathFunction_f_idx_1;
+          rtb_Add3_c = rtb_Add4_d;
         }
 
         /* End of Signum: '<S70>/Sign' */
@@ -12548,37 +12533,33 @@ void FMS_step(void)
          *  Sum: '<S70>/Add1'
          *  Sum: '<S70>/Subtract'
          */
-        rtb_Saturation_n = (sqrtf((8.0F * fabsf(rtb_MathFunction_f_idx_1) +
-          rtb_Switch2_m) * rtb_Switch2_m) - rtb_Switch2_m) * 0.5F *
-          rtb_Saturation_n + rtb_Gain_hc;
-
-        /* Sum: '<S70>/Add4' */
-        rtb_Subtract3_od = (rtb_MathFunction_f_idx_1 - rtb_Saturation_n) +
-          rtb_Gain_hc;
-
-        /* Sum: '<S70>/Add3' */
-        rtb_Add3_c = rtb_MathFunction_f_idx_1 + rtb_Switch2_m;
+        rtb_MathFunction_f_idx_0 = (real32_T)((sqrt((8.0F * fabsf(rtb_Add4_d) +
+          FMS_ConstB.d_f) * FMS_ConstB.d_f) - FMS_ConstB.d_f) * 0.5 * rtb_Add3_c)
+          + rtb_Saturation_n;
 
         /* Sum: '<S70>/Subtract1' */
-        rtb_MathFunction_f_idx_1 -= rtb_Switch2_m;
+        rtb_Add3_c = (real32_T)(rtb_Add4_d - FMS_ConstB.d_f);
+
+        /* Sum: '<S70>/Add3' */
+        rtb_Subtract3_o = (real32_T)(rtb_Add4_d + FMS_ConstB.d_f);
 
         /* Signum: '<S70>/Sign1' */
-        if (rtb_Add3_c < 0.0F) {
-          rtb_Add3_c = -1.0F;
+        if (rtb_Subtract3_o < 0.0F) {
+          rtb_Subtract3_o = -1.0F;
         } else {
-          if (rtb_Add3_c > 0.0F) {
-            rtb_Add3_c = 1.0F;
+          if (rtb_Subtract3_o > 0.0F) {
+            rtb_Subtract3_o = 1.0F;
           }
         }
 
         /* End of Signum: '<S70>/Sign1' */
 
         /* Signum: '<S70>/Sign2' */
-        if (rtb_MathFunction_f_idx_1 < 0.0F) {
-          rtb_MathFunction_f_idx_1 = -1.0F;
+        if (rtb_Add3_c < 0.0F) {
+          rtb_Add3_c = -1.0F;
         } else {
-          if (rtb_MathFunction_f_idx_1 > 0.0F) {
-            rtb_MathFunction_f_idx_1 = 1.0F;
+          if (rtb_Add3_c > 0.0F) {
+            rtb_Add3_c = 1.0F;
           }
         }
 
@@ -12587,66 +12568,30 @@ void FMS_step(void)
         /* Sum: '<S70>/Add5' incorporates:
          *  Gain: '<S70>/Gain2'
          *  Product: '<S70>/Multiply4'
+         *  Sum: '<S70>/Add4'
          *  Sum: '<S70>/Subtract2'
          */
-        rtb_Saturation_n += (rtb_Add3_c - rtb_MathFunction_f_idx_1) * 0.5F *
-          rtb_Subtract3_od;
-
-        /* Update for DiscreteIntegrator: '<S65>/Integrator1' incorporates:
-         *  DiscreteIntegrator: '<S65>/Integrator'
-         */
-        FMS_DW.Integrator1_DSTATE_n += 0.004F * FMS_DW.Integrator_DSTATE_c;
-
-        /* Update for DiscreteIntegrator: '<S65>/Integrator' incorporates:
-         *  Sum: '<S69>/Subtract6'
-         */
-        FMS_DW.Integrator_DSTATE_c += (rtb_Add4_d - rtb_Rem_g) * 0.004F;
-
-        /* Update for DiscreteIntegrator: '<S66>/Integrator1' incorporates:
-         *  DiscreteIntegrator: '<S66>/Integrator'
-         */
-        FMS_DW.Integrator1_DSTATE_i += 0.004F * FMS_DW.Integrator_DSTATE_g;
-
-        /* Sum: '<S70>/Subtract3' */
-        rtb_Add3_c = rtb_Saturation_n - rtb_Switch2_m;
+        rtb_MathFunction_f_idx_0 += ((rtb_Add4_d - rtb_MathFunction_f_idx_0) +
+          rtb_Saturation_n) * ((rtb_Subtract3_o - rtb_Add3_c) * 0.5F);
 
         /* Sum: '<S70>/Add6' */
-        rtb_Add4_d = rtb_Saturation_n + rtb_Switch2_m;
+        rtb_Add3_c = (real32_T)(rtb_MathFunction_f_idx_0 + FMS_ConstB.d_f);
 
-        /* Signum: '<S70>/Sign5' incorporates:
-         *  Signum: '<S70>/Sign6'
-         */
-        if (rtb_Saturation_n < 0.0F) {
-          rtb_Gain_hc = -1.0F;
+        /* Sum: '<S70>/Subtract3' */
+        rtb_Subtract3_o = (real32_T)(rtb_MathFunction_f_idx_0 - FMS_ConstB.d_f);
 
-          /* Signum: '<S70>/Sign6' */
-          rtb_MathFunction_p_idx_0 = -1.0F;
-        } else if (rtb_Saturation_n > 0.0F) {
-          rtb_Gain_hc = 1.0F;
-
-          /* Signum: '<S70>/Sign6' */
-          rtb_MathFunction_p_idx_0 = 1.0F;
+        /* Signum: '<S70>/Sign5' */
+        if (rtb_MathFunction_f_idx_0 < 0.0F) {
+          rtb_Saturation_n = -1.0F;
+        } else if (rtb_MathFunction_f_idx_0 > 0.0F) {
+          rtb_Saturation_n = 1.0F;
         } else {
-          rtb_Gain_hc = rtb_Saturation_n;
-
-          /* Signum: '<S70>/Sign6' */
-          rtb_MathFunction_p_idx_0 = rtb_Saturation_n;
+          rtb_Saturation_n = rtb_MathFunction_f_idx_0;
         }
 
         /* End of Signum: '<S70>/Sign5' */
 
         /* Signum: '<S70>/Sign3' */
-        if (rtb_Add4_d < 0.0F) {
-          rtb_Add4_d = -1.0F;
-        } else {
-          if (rtb_Add4_d > 0.0F) {
-            rtb_Add4_d = 1.0F;
-          }
-        }
-
-        /* End of Signum: '<S70>/Sign3' */
-
-        /* Signum: '<S70>/Sign4' */
         if (rtb_Add3_c < 0.0F) {
           rtb_Add3_c = -1.0F;
         } else {
@@ -12655,21 +12600,58 @@ void FMS_step(void)
           }
         }
 
+        /* End of Signum: '<S70>/Sign3' */
+
+        /* Signum: '<S70>/Sign4' */
+        if (rtb_Subtract3_o < 0.0F) {
+          rtb_Subtract3_o = -1.0F;
+        } else {
+          if (rtb_Subtract3_o > 0.0F) {
+            rtb_Subtract3_o = 1.0F;
+          }
+        }
+
         /* End of Signum: '<S70>/Sign4' */
 
-        /* Update for DiscreteIntegrator: '<S66>/Integrator' incorporates:
+        /* Product: '<S70>/Multiply5' incorporates:
          *  Gain: '<S70>/Gain3'
-         *  Gain: '<S70>/Gain4'
          *  Product: '<S70>/Divide'
-         *  Product: '<S70>/Multiply5'
-         *  Product: '<S70>/Multiply6'
          *  Sum: '<S70>/Subtract4'
          *  Sum: '<S70>/Subtract5'
+         */
+        rtb_Gain = (rtb_MathFunction_f_idx_0 / FMS_ConstB.d_f - rtb_Saturation_n)
+          * FMS_ConstB.Gain4_c * ((rtb_Add3_c - rtb_Subtract3_o) * 0.5F);
+
+        /* Signum: '<S70>/Sign6' */
+        if (rtb_MathFunction_f_idx_0 < 0.0F) {
+          rtb_MathFunction_f_idx_0 = -1.0F;
+        } else {
+          if (rtb_MathFunction_f_idx_0 > 0.0F) {
+            rtb_MathFunction_f_idx_0 = 1.0F;
+          }
+        }
+
+        /* End of Signum: '<S70>/Sign6' */
+
+        /* Update for DiscreteIntegrator: '<S65>/Integrator1' incorporates:
+         *  DiscreteIntegrator: '<S65>/Integrator'
+         */
+        FMS_DW.Integrator1_DSTATE_n += 0.004F * FMS_DW.Integrator_DSTATE_c;
+
+        /* Update for DiscreteIntegrator: '<S65>/Integrator' */
+        FMS_DW.Integrator_DSTATE_c += 0.004F * rtb_Integrator1_a;
+
+        /* Update for DiscreteIntegrator: '<S66>/Integrator1' incorporates:
+         *  DiscreteIntegrator: '<S66>/Integrator'
+         */
+        FMS_DW.Integrator1_DSTATE_i += 0.004F * FMS_DW.Integrator_DSTATE_g;
+
+        /* Update for DiscreteIntegrator: '<S66>/Integrator' incorporates:
+         *  Product: '<S70>/Multiply6'
          *  Sum: '<S70>/Subtract6'
          */
-        FMS_DW.Integrator_DSTATE_g += ((rtb_Saturation_n / rtb_Switch2_m -
-          rtb_Gain_hc) * -rtb_Integrator1_a * ((rtb_Add4_d - rtb_Add3_c) * 0.5F)
-          - rtb_MathFunction_p_idx_0 * rtb_Integrator1_a) * 0.004F;
+        FMS_DW.Integrator_DSTATE_g += (real32_T)(rtb_Gain - (real32_T)
+          (rtb_MathFunction_f_idx_0 * FMS_ConstB.Multiply7_d)) * 0.004F;
 
         /* End of Outputs for SubSystem: '<S36>/Altitude' */
         break;
@@ -12959,7 +12941,7 @@ void FMS_step(void)
            *  SignalConversion: '<S31>/Signal Copy1'
            *  Sum: '<S111>/Sum'
            */
-          rtb_Switch2_m = FMS_DW.Delay_DSTATE[0] - FMS_U.INS_Out.x_R;
+          rtb_Add4_d = FMS_DW.Delay_DSTATE[0] - FMS_U.INS_Out.x_R;
           rtb_Integrator1_a = FMS_DW.Delay_DSTATE[1] - FMS_U.INS_Out.y_R;
 
           /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
@@ -12970,7 +12952,7 @@ void FMS_step(void)
           for (rtb_Compare_bv_0 = 0; rtb_Compare_bv_0 < 3; rtb_Compare_bv_0++) {
             rtb_Transpose_0[rtb_Compare_bv_0] = rtb_Transpose[rtb_Compare_bv_0 +
               3] * rtb_Integrator1_a + rtb_Transpose[rtb_Compare_bv_0] *
-              rtb_Switch2_m;
+              rtb_Add4_d;
           }
 
           /* End of Product: '<S111>/Multiply' */
@@ -13024,7 +13006,8 @@ void FMS_step(void)
           /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
 
           /* Gain: '<S117>/Gain' */
-          rtb_Add4_d = 1.0F / (1.0F - FMS_PARAM.MC_PITCH_DZ) * rtb_Saturation_n;
+          rtb_Subtract3_o = 1.0F / (1.0F - FMS_PARAM.MC_PITCH_DZ) *
+            rtb_Saturation_n;
 
           /* Outputs for Atomic SubSystem: '<S5>/FMS_Input' */
           /* DeadZone: '<S118>/Dead Zone' incorporates:
@@ -13044,7 +13027,7 @@ void FMS_step(void)
           /* End of Outputs for SubSystem: '<S5>/FMS_Input' */
 
           /* Gain: '<S118>/Gain' */
-          rtb_Subtract3_od = 1.0F / (1.0F - FMS_PARAM.MC_ROLL_DZ) *
+          rtb_MathFunction_f_idx_0 = 1.0F / (1.0F - FMS_PARAM.MC_ROLL_DZ) *
             rtb_Saturation_n;
 
           /* Sum: '<S120>/Sum of Elements' incorporates:
@@ -13053,8 +13036,8 @@ void FMS_step(void)
            *  Sum: '<S121>/Sum of Elements'
            *  Switch: '<S112>/Switch'
            */
-          rtb_Saturation_n = rtb_Add4_d * rtb_Add4_d + rtb_Subtract3_od *
-            rtb_Subtract3_od;
+          rtb_Saturation_n = rtb_Subtract3_o * rtb_Subtract3_o +
+            rtb_MathFunction_f_idx_0 * rtb_MathFunction_f_idx_0;
 
           /* Switch: '<S112>/Switch' incorporates:
            *  Constant: '<S116>/Constant'
@@ -13082,8 +13065,8 @@ void FMS_step(void)
              *  Product: '<S121>/Product'
              */
             if (rtb_Saturation_n > 0.0F) {
-              rtb_MatrixConcatenate3[0] = rtb_Add4_d;
-              rtb_MatrixConcatenate3[1] = rtb_Subtract3_od;
+              rtb_MatrixConcatenate3[0] = rtb_Subtract3_o;
+              rtb_MatrixConcatenate3[1] = rtb_MathFunction_f_idx_0;
               rtb_MatrixConcatenate3[2] = rtb_Saturation_n;
             } else {
               rtb_MatrixConcatenate3[0] = 0.0F;
@@ -13092,53 +13075,34 @@ void FMS_step(void)
             }
 
             /* End of Switch: '<S121>/Switch' */
-            rtb_Add4_d = rtb_MatrixConcatenate3[0] / rtb_MatrixConcatenate3[2];
-            rtb_Subtract3_od = rtb_MatrixConcatenate3[1] /
+            rtb_Subtract3_o = rtb_MatrixConcatenate3[0] /
+              rtb_MatrixConcatenate3[2];
+            rtb_MathFunction_f_idx_0 = rtb_MatrixConcatenate3[1] /
               rtb_MatrixConcatenate3[2];
           }
-
-          /* Saturate: '<S122>/Saturation' incorporates:
-           *  Constant: '<S119>/Constant'
-           */
-          if (FMS_PARAM.MC_STICK_SENS > 1.0F) {
-            rtb_Saturation_n = 1.0F;
-          } else if (FMS_PARAM.MC_STICK_SENS < 0.0F) {
-            rtb_Saturation_n = 0.0F;
-          } else {
-            rtb_Saturation_n = FMS_PARAM.MC_STICK_SENS;
-          }
-
-          /* End of Saturate: '<S122>/Saturation' */
-
-          /* Product: '<S122>/Multiply7' incorporates:
-           *  Constant: '<S122>/const'
-           */
-          rtb_Saturation_n *= 980.6F;
-
-          /* Product: '<S122>/Multiply' */
-          rtb_Switch2_m = rtb_Saturation_n * FMS_ConstB.Square;
 
           /* Product: '<S122>/Multiply1' incorporates:
            *  Constant: '<S122>/const1'
            *  DiscreteIntegrator: '<S119>/Integrator'
            */
-          rtb_Rem_g = FMS_DW.Integrator_DSTATE[0] * 0.002F;
+          rtb_Transpose_tmp = FMS_DW.Integrator_DSTATE[0] * 0.02F;
 
           /* Sum: '<S122>/Add' incorporates:
            *  DiscreteIntegrator: '<S119>/Integrator1'
            *  Gain: '<S112>/Gain6'
            *  Sum: '<S119>/Subtract'
            */
-          rtb_Add4_d = (FMS_DW.Integrator1_DSTATE[0] - FMS_PARAM.MC_VEL_XY_LIM *
-                        rtb_Add4_d) + rtb_Rem_g;
+          rtb_Subtract3_o = (FMS_DW.Integrator1_DSTATE[0] -
+                             FMS_PARAM.MC_VEL_XY_LIM * rtb_Subtract3_o) +
+            rtb_Transpose_tmp;
 
           /* Signum: '<S122>/Sign' */
-          if (rtb_Add4_d < 0.0F) {
-            rtb_Add3_c = -1.0F;
-          } else if (rtb_Add4_d > 0.0F) {
-            rtb_Add3_c = 1.0F;
+          if (rtb_Subtract3_o < 0.0F) {
+            rtb_Saturation_n = -1.0F;
+          } else if (rtb_Subtract3_o > 0.0F) {
+            rtb_Saturation_n = 1.0F;
           } else {
-            rtb_Add3_c = rtb_Add4_d;
+            rtb_Saturation_n = rtb_Subtract3_o;
           }
 
           /* Sum: '<S122>/Add2' incorporates:
@@ -13151,17 +13115,18 @@ void FMS_step(void)
            *  Sum: '<S122>/Add1'
            *  Sum: '<S122>/Subtract'
            */
-          rtb_Integrator1_a = (sqrtf((8.0F * fabsf(rtb_Add4_d) + rtb_Switch2_m) *
-            rtb_Switch2_m) - rtb_Switch2_m) * 0.5F * rtb_Add3_c + rtb_Rem_g;
+          rtb_Saturation_n = (sqrtf((8.0F * fabsf(rtb_Subtract3_o) +
+            FMS_ConstB.d_c) * FMS_ConstB.d_c) - FMS_ConstB.d_c) * 0.5F *
+            rtb_Saturation_n + rtb_Transpose_tmp;
 
           /* Sum: '<S122>/Add4' */
-          rtb_Rem_g += rtb_Add4_d - rtb_Integrator1_a;
+          rtb_Transpose_tmp += rtb_Subtract3_o - rtb_Saturation_n;
 
           /* Sum: '<S122>/Add3' */
-          rtb_Add3_c = rtb_Add4_d + rtb_Switch2_m;
+          rtb_Add3_c = rtb_Subtract3_o + FMS_ConstB.d_c;
 
           /* Sum: '<S122>/Subtract1' */
-          rtb_Add4_d -= rtb_Switch2_m;
+          rtb_Subtract3_o -= FMS_ConstB.d_c;
 
           /* Signum: '<S122>/Sign1' */
           if (rtb_Add3_c < 0.0F) {
@@ -13173,11 +13138,11 @@ void FMS_step(void)
           }
 
           /* Signum: '<S122>/Sign2' */
-          if (rtb_Add4_d < 0.0F) {
-            rtb_Add4_d = -1.0F;
+          if (rtb_Subtract3_o < 0.0F) {
+            rtb_Subtract3_o = -1.0F;
           } else {
-            if (rtb_Add4_d > 0.0F) {
-              rtb_Add4_d = 1.0F;
+            if (rtb_Subtract3_o > 0.0F) {
+              rtb_Subtract3_o = 1.0F;
             }
           }
 
@@ -13186,7 +13151,8 @@ void FMS_step(void)
            *  Product: '<S122>/Multiply4'
            *  Sum: '<S122>/Subtract2'
            */
-          rtb_Integrator1_a += (rtb_Add3_c - rtb_Add4_d) * 0.5F * rtb_Rem_g;
+          rtb_Saturation_n += (rtb_Add3_c - rtb_Subtract3_o) * 0.5F *
+            rtb_Transpose_tmp;
 
           /* SignalConversion: '<S112>/OutportBufferForuv_cmd_mPs' incorporates:
            *  DiscreteIntegrator: '<S119>/Integrator1'
@@ -13201,28 +13167,28 @@ void FMS_step(void)
           /* Signum: '<S122>/Sign4' incorporates:
            *  Sum: '<S122>/Subtract3'
            */
-          rtb_Add3_c = rtb_Integrator1_a - rtb_Switch2_m;
+          rtb_Add3_c = rtb_Saturation_n - FMS_ConstB.d_c;
 
           /* Signum: '<S122>/Sign3' incorporates:
            *  Sum: '<S122>/Add6'
            */
-          rtb_Add4_d = rtb_Integrator1_a + rtb_Switch2_m;
+          rtb_Subtract3_o = rtb_Saturation_n + FMS_ConstB.d_c;
 
           /* Signum: '<S122>/Sign5' */
-          if (rtb_Integrator1_a < 0.0F) {
-            rtb_MathFunction_f_idx_1 = -1.0F;
-          } else if (rtb_Integrator1_a > 0.0F) {
-            rtb_MathFunction_f_idx_1 = 1.0F;
+          if (rtb_Saturation_n < 0.0F) {
+            rtb_Add4_d = -1.0F;
+          } else if (rtb_Saturation_n > 0.0F) {
+            rtb_Add4_d = 1.0F;
           } else {
-            rtb_MathFunction_f_idx_1 = rtb_Integrator1_a;
+            rtb_Add4_d = rtb_Saturation_n;
           }
 
           /* Signum: '<S122>/Sign3' */
-          if (rtb_Add4_d < 0.0F) {
-            rtb_Add4_d = -1.0F;
+          if (rtb_Subtract3_o < 0.0F) {
+            rtb_Subtract3_o = -1.0F;
           } else {
-            if (rtb_Add4_d > 0.0F) {
-              rtb_Add4_d = 1.0F;
+            if (rtb_Subtract3_o > 0.0F) {
+              rtb_Subtract3_o = 1.0F;
             }
           }
 
@@ -13236,17 +13202,16 @@ void FMS_step(void)
           }
 
           /* Signum: '<S122>/Sign6' */
-          if (rtb_Integrator1_a < 0.0F) {
-            rtb_Gain_hc = -1.0F;
-          } else if (rtb_Integrator1_a > 0.0F) {
-            rtb_Gain_hc = 1.0F;
+          if (rtb_Saturation_n < 0.0F) {
+            rtb_Integrator1_a = -1.0F;
+          } else if (rtb_Saturation_n > 0.0F) {
+            rtb_Integrator1_a = 1.0F;
           } else {
-            rtb_Gain_hc = rtb_Integrator1_a;
+            rtb_Integrator1_a = rtb_Saturation_n;
           }
 
           /* Update for DiscreteIntegrator: '<S119>/Integrator' incorporates:
            *  Gain: '<S122>/Gain3'
-           *  Gain: '<S122>/Gain4'
            *  Product: '<S122>/Divide'
            *  Product: '<S122>/Multiply5'
            *  Product: '<S122>/Multiply6'
@@ -13254,31 +13219,32 @@ void FMS_step(void)
            *  Sum: '<S122>/Subtract5'
            *  Sum: '<S122>/Subtract6'
            */
-          FMS_DW.Integrator_DSTATE[0] += ((rtb_Integrator1_a / rtb_Switch2_m -
-            rtb_MathFunction_f_idx_1) * -rtb_Saturation_n * ((rtb_Add4_d -
-            rtb_Add3_c) * 0.5F) - rtb_Gain_hc * rtb_Saturation_n) * 0.004F;
+          FMS_DW.Integrator_DSTATE[0] += ((rtb_Saturation_n / FMS_ConstB.d_c -
+            rtb_Add4_d) * FMS_ConstB.Gain4_g * ((rtb_Subtract3_o - rtb_Add3_c) *
+            0.5F) - rtb_Integrator1_a * FMS_ConstB.Multiply7_p) * 0.004F;
 
           /* Product: '<S122>/Multiply1' incorporates:
            *  Constant: '<S122>/const1'
            *  DiscreteIntegrator: '<S119>/Integrator'
            */
-          rtb_Rem_g = FMS_DW.Integrator_DSTATE[1] * 0.002F;
+          rtb_Transpose_tmp = FMS_DW.Integrator_DSTATE[1] * 0.02F;
 
           /* Sum: '<S122>/Add' incorporates:
            *  DiscreteIntegrator: '<S119>/Integrator1'
            *  Gain: '<S112>/Gain6'
            *  Sum: '<S119>/Subtract'
            */
-          rtb_Add4_d = (FMS_DW.Integrator1_DSTATE[1] - FMS_PARAM.MC_VEL_XY_LIM *
-                        rtb_Subtract3_od) + rtb_Rem_g;
+          rtb_Subtract3_o = (FMS_DW.Integrator1_DSTATE[1] -
+                             FMS_PARAM.MC_VEL_XY_LIM * rtb_MathFunction_f_idx_0)
+            + rtb_Transpose_tmp;
 
           /* Signum: '<S122>/Sign' */
-          if (rtb_Add4_d < 0.0F) {
-            rtb_Add3_c = -1.0F;
-          } else if (rtb_Add4_d > 0.0F) {
-            rtb_Add3_c = 1.0F;
+          if (rtb_Subtract3_o < 0.0F) {
+            rtb_Saturation_n = -1.0F;
+          } else if (rtb_Subtract3_o > 0.0F) {
+            rtb_Saturation_n = 1.0F;
           } else {
-            rtb_Add3_c = rtb_Add4_d;
+            rtb_Saturation_n = rtb_Subtract3_o;
           }
 
           /* Sum: '<S122>/Add2' incorporates:
@@ -13291,17 +13257,18 @@ void FMS_step(void)
            *  Sum: '<S122>/Add1'
            *  Sum: '<S122>/Subtract'
            */
-          rtb_Integrator1_a = (sqrtf((8.0F * fabsf(rtb_Add4_d) + rtb_Switch2_m) *
-            rtb_Switch2_m) - rtb_Switch2_m) * 0.5F * rtb_Add3_c + rtb_Rem_g;
+          rtb_Saturation_n = (sqrtf((8.0F * fabsf(rtb_Subtract3_o) +
+            FMS_ConstB.d_c) * FMS_ConstB.d_c) - FMS_ConstB.d_c) * 0.5F *
+            rtb_Saturation_n + rtb_Transpose_tmp;
 
           /* Sum: '<S122>/Add4' */
-          rtb_Rem_g += rtb_Add4_d - rtb_Integrator1_a;
+          rtb_Transpose_tmp += rtb_Subtract3_o - rtb_Saturation_n;
 
           /* Sum: '<S122>/Add3' */
-          rtb_Add3_c = rtb_Add4_d + rtb_Switch2_m;
+          rtb_Add3_c = rtb_Subtract3_o + FMS_ConstB.d_c;
 
           /* Sum: '<S122>/Subtract1' */
-          rtb_Add4_d -= rtb_Switch2_m;
+          rtb_Subtract3_o -= FMS_ConstB.d_c;
 
           /* Signum: '<S122>/Sign1' */
           if (rtb_Add3_c < 0.0F) {
@@ -13313,11 +13280,11 @@ void FMS_step(void)
           }
 
           /* Signum: '<S122>/Sign2' */
-          if (rtb_Add4_d < 0.0F) {
-            rtb_Add4_d = -1.0F;
+          if (rtb_Subtract3_o < 0.0F) {
+            rtb_Subtract3_o = -1.0F;
           } else {
-            if (rtb_Add4_d > 0.0F) {
-              rtb_Add4_d = 1.0F;
+            if (rtb_Subtract3_o > 0.0F) {
+              rtb_Subtract3_o = 1.0F;
             }
           }
 
@@ -13326,7 +13293,8 @@ void FMS_step(void)
            *  Product: '<S122>/Multiply4'
            *  Sum: '<S122>/Subtract2'
            */
-          rtb_Integrator1_a += (rtb_Add3_c - rtb_Add4_d) * 0.5F * rtb_Rem_g;
+          rtb_Saturation_n += (rtb_Add3_c - rtb_Subtract3_o) * 0.5F *
+            rtb_Transpose_tmp;
 
           /* SignalConversion: '<S112>/OutportBufferForuv_cmd_mPs' incorporates:
            *  DiscreteIntegrator: '<S119>/Integrator1'
@@ -13341,28 +13309,28 @@ void FMS_step(void)
           /* Signum: '<S122>/Sign4' incorporates:
            *  Sum: '<S122>/Subtract3'
            */
-          rtb_Add3_c = rtb_Integrator1_a - rtb_Switch2_m;
+          rtb_Add3_c = rtb_Saturation_n - FMS_ConstB.d_c;
 
           /* Signum: '<S122>/Sign3' incorporates:
            *  Sum: '<S122>/Add6'
            */
-          rtb_Add4_d = rtb_Integrator1_a + rtb_Switch2_m;
+          rtb_Subtract3_o = rtb_Saturation_n + FMS_ConstB.d_c;
 
           /* Signum: '<S122>/Sign5' */
-          if (rtb_Integrator1_a < 0.0F) {
-            rtb_MathFunction_f_idx_1 = -1.0F;
-          } else if (rtb_Integrator1_a > 0.0F) {
-            rtb_MathFunction_f_idx_1 = 1.0F;
+          if (rtb_Saturation_n < 0.0F) {
+            rtb_Add4_d = -1.0F;
+          } else if (rtb_Saturation_n > 0.0F) {
+            rtb_Add4_d = 1.0F;
           } else {
-            rtb_MathFunction_f_idx_1 = rtb_Integrator1_a;
+            rtb_Add4_d = rtb_Saturation_n;
           }
 
           /* Signum: '<S122>/Sign3' */
-          if (rtb_Add4_d < 0.0F) {
-            rtb_Add4_d = -1.0F;
+          if (rtb_Subtract3_o < 0.0F) {
+            rtb_Subtract3_o = -1.0F;
           } else {
-            if (rtb_Add4_d > 0.0F) {
-              rtb_Add4_d = 1.0F;
+            if (rtb_Subtract3_o > 0.0F) {
+              rtb_Subtract3_o = 1.0F;
             }
           }
 
@@ -13376,17 +13344,16 @@ void FMS_step(void)
           }
 
           /* Signum: '<S122>/Sign6' */
-          if (rtb_Integrator1_a < 0.0F) {
-            rtb_Gain_hc = -1.0F;
-          } else if (rtb_Integrator1_a > 0.0F) {
-            rtb_Gain_hc = 1.0F;
+          if (rtb_Saturation_n < 0.0F) {
+            rtb_Integrator1_a = -1.0F;
+          } else if (rtb_Saturation_n > 0.0F) {
+            rtb_Integrator1_a = 1.0F;
           } else {
-            rtb_Gain_hc = rtb_Integrator1_a;
+            rtb_Integrator1_a = rtb_Saturation_n;
           }
 
           /* Update for DiscreteIntegrator: '<S119>/Integrator' incorporates:
            *  Gain: '<S122>/Gain3'
-           *  Gain: '<S122>/Gain4'
            *  Product: '<S122>/Divide'
            *  Product: '<S122>/Multiply5'
            *  Product: '<S122>/Multiply6'
@@ -13394,9 +13361,9 @@ void FMS_step(void)
            *  Sum: '<S122>/Subtract5'
            *  Sum: '<S122>/Subtract6'
            */
-          FMS_DW.Integrator_DSTATE[1] += ((rtb_Integrator1_a / rtb_Switch2_m -
-            rtb_MathFunction_f_idx_1) * -rtb_Saturation_n * ((rtb_Add4_d -
-            rtb_Add3_c) * 0.5F) - rtb_Gain_hc * rtb_Saturation_n) * 0.004F;
+          FMS_DW.Integrator_DSTATE[1] += ((rtb_Saturation_n / FMS_ConstB.d_c -
+            rtb_Add4_d) * FMS_ConstB.Gain4_g * ((rtb_Subtract3_o - rtb_Add3_c) *
+            0.5F) - rtb_Integrator1_a * FMS_ConstB.Multiply7_p) * 0.004F;
 
           /* End of Outputs for SubSystem: '<S109>/Move Control' */
           break;
@@ -13793,7 +13760,7 @@ void FMS_step(void)
    *  Sum: '<S519>/Sum5'
    */
   FMS_DW.DiscreteTimeIntegrator5_IC_LO_a = 0U;
-  FMS_DW.DiscreteTimeIntegrator5_DSTAT_d += ((real32_T)rtb_Divide_dr -
+  FMS_DW.DiscreteTimeIntegrator5_DSTAT_d += ((real32_T)rtb_Divide_b -
     FMS_DW.DiscreteTimeIntegrator5_DSTAT_d) * 10.0F * 0.004F;
 
   /* Update for DiscreteIntegrator: '<S518>/Discrete-Time Integrator5' incorporates:
@@ -13801,7 +13768,7 @@ void FMS_step(void)
    *  Sum: '<S518>/Sum5'
    */
   FMS_DW.DiscreteTimeIntegrator5_IC_LO_g = 0U;
-  FMS_DW.DiscreteTimeIntegrator5_DSTAT_k += (rtb_Divide_l_idx_2 -
+  FMS_DW.DiscreteTimeIntegrator5_DSTAT_k += (rtb_Divide_lr_idx_2 -
     FMS_DW.DiscreteTimeIntegrator5_DSTAT_k) * 10.0F * 0.004F;
 
   /* Update for UnitDelay: '<S10>/Delay Input1' incorporates:
