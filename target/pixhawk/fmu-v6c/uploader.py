@@ -110,11 +110,13 @@ class firmware(object):
     crcpad = bytearray(b'\xff\xff\xff\xff')
 
     def __init__(self, path):
-        self.desc['board_id'] = 50
-        self.desc['image_maxsize'] = 2097152
+        self.desc['board_id'] = 56
+        self.desc['image_maxsize'] = 1920 * 1024
         f = open(path, "rb")
         self.image = bytearray(f.read())
         f.close()
+        if not self.image:
+            raise RuntimeError("Firmware image is empty")
         self.desc['image_size'] = len(self.image)
         # pad image to 4-byte length
         while ((len(self.image) % 4) != 0):
@@ -281,14 +283,14 @@ class uploader(object):
             if (len(data) != count):
                 raise RuntimeError("Ack Window %i not %i " % (len(data), count))
             for i in range(0, len(data), 2):
-                if chr(data[i]) != self.INSYNC:
+                if data[i] != ord(self.INSYNC):
                     raise RuntimeError("unexpected %s instead of INSYNC" % data[i])
-                if chr(data[i + 1]) == self.INVALID:
+                if data[i + 1] == ord(self.INVALID):
                     raise RuntimeError("bootloader reports INVALID OPERATION")
-                if chr(data[i + 1]) == self.FAILED:
+                if data[i + 1] == ord(self.FAILED):
                     raise RuntimeError("bootloader reports OPERATION FAILED")
-                if chr(data[i + 1]) != self.OK:
-                    raise RuntimeError("unexpected response 0x%x instead of OK" % ord(data[i + 1]))
+                if data[i + 1] != ord(self.OK):
+                    raise RuntimeError("unexpected response 0x%x instead of OK" % data[i + 1])
 
     # attempt to get back into sync with the bootloader
     def __sync(self):
@@ -563,10 +565,7 @@ class uploader(object):
     def upload(self, fw, force=False, boot_delay=None):
         # Make sure we are doing the right thing
         start = time.time()
-        # Allow board_type 56 to match board_id 50 (fmu-v6c variant)
-        board_compatible = (self.board_type == fw.property('board_id')) or \
-                          (self.board_type == 56 and fw.property('board_id') == 50)
-        if not board_compatible:
+        if self.board_type != fw.property('board_id'):
             msg = "Firmware not suitable for this board (board_type=%u board_id=%u)" % (
                 self.board_type, fw.property('board_id'))
             print("WARNING: %s" % msg)
@@ -576,7 +575,7 @@ class uploader(object):
                 raise IOError(msg)
 
         # Prevent uploads where the image would overflow the flash
-        if self.fw_maxsize < fw.property('image_size'):
+        if len(fw.image) > min(self.fw_maxsize, fw.property('image_maxsize')):
             raise RuntimeError("Firmware image is too large for this board")
 
         # OTP added in v4:
@@ -725,6 +724,26 @@ def mkdesc():
     return proto
 
 
+def windows_usb_interface(port):
+    """Get the present COM interface for this USB device, bypassing its DOS alias."""
+    import ctypes
+    import uuid
+
+    if port.vid is None or port.pid is None or not port.serial_number:
+        return None
+    instance = 'USB\\VID_%04X&PID_%04X\\%s' % (port.vid, port.pid, port.serial_number)
+    # GUID_DEVINTERFACE_COMPORT
+    guid = ctypes.create_string_buffer(uuid.UUID('86e0d1e0-8089-11d0-9ce4-08003e301f73').bytes_le)
+    cfg = ctypes.windll.cfgmgr32
+    size = ctypes.c_ulong()
+    if cfg.CM_Get_Device_Interface_List_SizeW(ctypes.byref(size), guid, instance, 0) or size.value < 2:
+        return None
+    paths = ctypes.create_unicode_buffer(size.value)
+    if cfg.CM_Get_Device_Interface_ListW(guid, instance, paths, size.value, 0):
+        return None
+    return paths.value or None
+
+
 def main():
     # Parse commandline arguments
     parser = argparse.ArgumentParser(description="Firmware uploader for the PX autopilot system.")
@@ -780,16 +799,40 @@ def main():
             return auto_detect_serial_win32(preferred_list=preferred_list)
         return auto_detect_serial_unix(preferred_list=preferred_list)
 
+    # A Bluetooth COM name is usable here only when its USB endpoint is present.
+    bluetooth_ports = {}
+
+    def scan_windows_ports():
+        from serial.tools.list_ports_windows import comports
+        bluetooth_ports.clear()
+        ports = sorted(comports())
+        for port in ports:
+            if (port.hwid or '').upper().startswith(('BTHENUM', 'BTHMODEM')):
+                bluetooth_ports[port.device.upper()] = None
+        usable = []
+        for port in ports:
+            name = port.device.upper()
+            if name in bluetooth_ports:
+                if port.vid is None:
+                    continue
+                bluetooth_ports[name] = windows_usb_interface(port)
+                if not bluetooth_ports[name]:
+                    continue
+            usable.append(port)
+        return usable
+
     def auto_detect_serial_win32(preferred_list=['*']):
         '''try to auto-detect serial ports on win32'''
         try:
-            from serial.tools.list_ports_windows import comports
-            list = sorted(comports())
+            list = scan_windows_ports()
         except:
             return []
         ret = []
         others = []
         for port, description, hwid in list:
+            if port.upper() in bluetooth_ports:
+                ret.append(SerialPort(port, description=description, hwid=hwid))
+                continue
             matches = False
             p = SerialPort(port, description=description, hwid=hwid)
             for preferred in preferred_list:
@@ -893,6 +936,12 @@ def main():
         while True:
             if initial_port is not None:
                 args.port = initial_port
+                if os.name == 'nt':
+                    try:
+                        scan_windows_ports()
+                    except OSError:
+                        time.sleep(0.05)
+                        continue
             elif sys.platform == "darwin":
                 args.port = "/dev/tty.usbmodem1"
             else:
@@ -909,8 +958,15 @@ def main():
                 
                 # Find newly added ports
                 new_ports = current_ports - previous_ports
+                # The USB interface can become ready while its COM name stays the same.
+                shared_ports = [name for name, endpoint in bluetooth_ports.items() if endpoint]
                 
-                if len(new_ports) > 0:
+                if shared_ports:
+                    args.port = ','.join(shared_ports + sorted(new_ports.difference(shared_ports)))
+                    if new_ports:
+                        print("\nNew device detected on: %s" % ', '.join(sorted(new_ports)))
+                    previous_ports = current_ports
+                elif len(new_ports) > 0:
                     # Found new port, use it immediately - THIS IS THE BOOTLOADER!
                     args.port = list(new_ports)[0]
                     print("\nNew device detected on: %s" % args.port)
@@ -961,7 +1017,10 @@ def main():
                     elif "win" in _platform:
                         # Windows, don't open POSIX ports
                         if "/" not in port:
-                            up = uploader(port, args.baud_bootloader, baud_flightstack)
+                            endpoint = bluetooth_ports.get(port.strip().upper(), port)
+                            if endpoint is None:
+                                continue
+                            up = uploader(endpoint, args.baud_bootloader, baud_flightstack)
                 except Exception:
                     # open failed, rate-limit our attempts
                     time.sleep(0.05)
