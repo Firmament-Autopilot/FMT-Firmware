@@ -27,14 +27,13 @@
 static struct IOPacket rx_pkt, tx_pkt;
 static uint8_t _recv_sync = 0;
 static rt_device_t ipc_dev;
-static rt_device_t pwm_main_dev;
-static rt_device_t pwm_aux_dev;
+static actuator_dev_t main_output;
+static bool output_open;
+static bool output_enabled;
+static bool output_config_valid = true;
 IO_RCConfig rc_config = {
     .protocol = 1,
     .sample_time = 0.05f,
-};
-static IO_ActuatorConfig motor_config = {
-    .pwm_freq = PWM_MIN_FREQ_HZ,
 };
 
 static rt_uint8_t pwm_count_bits(rt_uint16_t mask)
@@ -50,150 +49,29 @@ static rt_uint8_t pwm_count_bits(rt_uint16_t mask)
     return cnt;
 }
 
-static fmt_err_t pwm_open_devices(void)
+static fmt_err_t configure_output(int protocol, uint16_t rate)
 {
-    rt_bool_t has_output = RT_FALSE;
-
-    if (pwm_main_dev == RT_NULL) {
-        pwm_main_dev = rt_device_find("main_out");
-        if ((pwm_main_dev != RT_NULL) && (rt_device_open(pwm_main_dev, RT_DEVICE_OFLAG_RDWR) != RT_EOK)) {
-            pwm_main_dev = RT_NULL;
-        }
-    }
-
-    if (pwm_aux_dev == RT_NULL) {
-        pwm_aux_dev = rt_device_find("aux_out");
-        if ((pwm_aux_dev != RT_NULL) && (rt_device_open(pwm_aux_dev, RT_DEVICE_OFLAG_RDWR) != RT_EOK)) {
-            pwm_aux_dev = RT_NULL;
-        }
-    }
-
-    if (pwm_main_dev != RT_NULL || pwm_aux_dev != RT_NULL) {
-        has_output = RT_TRUE;
-    }
-
-    return has_output ? FMT_EOK : FMT_ERROR;
-}
-
-static fmt_err_t pwm_write_output(rt_uint16_t chan_mask, const rt_uint16_t* value)
-{
-    rt_size_t wb;
-
-    if (chan_mask == 0U) {
-        return FMT_EOK;
-    }
-
-    if ((pwm_main_dev == RT_NULL) && (pwm_aux_dev == RT_NULL)) {
-        return FMT_ERROR;
-    }
-
-    if ((pwm_main_dev == RT_NULL) ^ (pwm_aux_dev == RT_NULL)) {
-        rt_device_t dev = (pwm_main_dev != RT_NULL) ? pwm_main_dev : pwm_aux_dev;
-        rt_uint8_t chan_num = pwm_count_bits(chan_mask);
-
-        wb = rt_device_write(dev, chan_mask, value, chan_num);
-        return (wb == chan_num) ? FMT_EOK : FMT_ERROR;
-    } else {
-        rt_uint16_t main_mask = 0U;
-        rt_uint16_t aux_mask = 0U;
-        rt_uint16_t main_val[PWM_GROUP_CHAN_NUM];
-        rt_uint16_t aux_val[PWM_GROUP_CHAN_NUM];
-        rt_uint8_t main_cnt = 0U;
-        rt_uint8_t aux_cnt = 0U;
-        const rt_uint16_t* src = value;
-
-        for (rt_uint8_t i = 0; i < 16U; i++) {
-            if ((chan_mask & (rt_uint16_t)(1U << i)) == 0U) {
-                continue;
-            }
-
-            if (i < PWM_GROUP_CHAN_NUM) {
-                main_mask |= (rt_uint16_t)(1U << i);
-                main_val[main_cnt++] = *src;
-            } else {
-                aux_mask |= (rt_uint16_t)(1U << (i - PWM_GROUP_CHAN_NUM));
-                aux_val[aux_cnt++] = *src;
-            }
-            src++;
-        }
-
-        if (main_cnt > 0U) {
-            wb = rt_device_write(pwm_main_dev, main_mask, main_val, main_cnt);
-            if (wb != main_cnt) {
-                return FMT_ERROR;
-            }
-        }
-
-        if (aux_cnt > 0U) {
-            wb = rt_device_write(pwm_aux_dev, aux_mask, aux_val, aux_cnt);
-            if (wb != aux_cnt) {
-                return FMT_ERROR;
-            }
-        }
-
-        return FMT_EOK;
-    }
-}
-
-static fmt_err_t pwm_control_output(rt_bool_t enable)
-{
-    int cmd = enable ? ACT_CMD_CHANNEL_ENABLE : ACT_CMD_CHANNEL_DISABLE;
-
-    if ((pwm_main_dev == RT_NULL) && (pwm_aux_dev == RT_NULL)) {
-        return FMT_ERROR;
-    }
-
-    if ((pwm_main_dev != RT_NULL) && (rt_device_control(pwm_main_dev, cmd, RT_NULL) != RT_EOK)) {
-        return FMT_ERROR;
-    }
-
-    if ((pwm_aux_dev != RT_NULL) && (rt_device_control(pwm_aux_dev, cmd, RT_NULL) != RT_EOK)) {
-        return FMT_ERROR;
-    }
-
-    return FMT_EOK;
-}
-
-static fmt_err_t pwm_config_output(const IO_ActuatorConfig* config)
-{
-    struct actuator_configure cfg;
-
-    if ((config->pwm_freq < PWM_MIN_FREQ_HZ) || (config->pwm_freq > PWM_MAX_FREQ_HZ)) {
+    if ((protocol == ACT_PROTOCOL_PWM && (rate < PWM_MIN_FREQ_HZ || rate > PWM_MAX_FREQ_HZ))
+        || (protocol == ACT_PROTOCOL_DSHOT && rate != 300U && rate != 600U)) {
         return FMT_EINVAL;
     }
-
-    if (pwm_main_dev != RT_NULL) {
-        actuator_dev_t act = (actuator_dev_t)pwm_main_dev;
-
-        if ((act->ops == RT_NULL) || (act->ops->act_config == RT_NULL)) {
-            return FMT_ERROR;
-        }
-
-        cfg = act->config;
-        cfg.pwm_config.pwm_freq = config->pwm_freq;
-
-        if (act->ops->act_config(act, &cfg) != RT_EOK) {
-            return FMT_ERROR;
-        }
+    if (main_output->config.protocol != protocol
+        && rt_device_control(&main_output->parent, ACT_CMD_SET_PROTOCOL, &protocol) != RT_EOK) {
+        return FMT_ERROR;
     }
-
-    if (pwm_aux_dev != RT_NULL) {
-        actuator_dev_t act = (actuator_dev_t)pwm_aux_dev;
-
-        if ((act->ops == RT_NULL) || (act->ops->act_config == RT_NULL)) {
-            return FMT_ERROR;
+    struct actuator_configure cfg = main_output->config;
+    if (protocol == ACT_PROTOCOL_DSHOT) {
+        if (cfg.dshot_config.speed == rate) {
+            return FMT_EOK;
         }
-
-        cfg = act->config;
-        cfg.pwm_config.pwm_freq = config->pwm_freq;
-
-        if (act->ops->act_config(act, &cfg) != RT_EOK) {
-            return FMT_ERROR;
-        }
+        cfg.dshot_config.speed = rate;
+    } else {
+        cfg.pwm_config.pwm_freq = rate;
     }
-
-    motor_config = *config;
-
+    if (main_output->parent.flag & RT_DEVICE_FLAG_ACTIVATED) {
+        return main_output->ops->act_config(main_output, &cfg) == RT_EOK ? FMT_EOK : FMT_ERROR;
+    }
+    main_output->config = cfg;
     return FMT_EOK;
 }
 
@@ -271,58 +149,66 @@ fmt_err_t handle_rx_packet(struct IOPacket* pkt)
         }
     } break;
 
+    case IO_CODE_W_DSHOT:
     case IO_CODE_W_ACTUATOR: {
-        if (pkt->len < sizeof(uint16_t)) {
+        uint16_t chan_mask;
+        uint16_t values[PWM_GROUP_CHAN_NUM];
+        int protocol = pkt->code == IO_CODE_W_DSHOT ? ACT_PROTOCOL_DSHOT : ACT_PROTOCOL_PWM;
+        if (!output_enabled || main_output->config.protocol != protocol || pkt->len < sizeof(chan_mask)) {
             ret = FMT_EINVAL;
             break;
         }
-
-        rt_uint16_t chan_mask = *(rt_uint16_t*)pkt->data;
-        const rt_uint16_t* value = (const rt_uint16_t*)&pkt->data[sizeof(rt_uint16_t)];
-
-        if (pwm_open_devices() != FMT_EOK) {
-            ret = FMT_ERROR;
+        memcpy(&chan_mask, pkt->data, sizeof(chan_mask));
+        unsigned count = pwm_count_bits(chan_mask);
+        if (!chan_mask || (chan_mask & ~main_output->chan_mask) || count > PWM_GROUP_CHAN_NUM
+            || pkt->len != sizeof(chan_mask) + count * sizeof(values[0])) {
+            ret = FMT_EINVAL;
             break;
         }
-
-        ret = pwm_write_output(chan_mask, value);
+        memcpy(values, pkt->data + sizeof(chan_mask), count * sizeof(values[0]));
+        ret = rt_device_write(&main_output->parent, chan_mask, values, count) == count ? FMT_EOK : FMT_ERROR;
     } break;
 
+    case IO_CODE_CTRL_DSHOT:
     case IO_CODE_CTRL_ACTUATOR: {
-        if (pkt->len < 1U) {
+        int protocol = pkt->code == IO_CODE_CTRL_DSHOT ? ACT_PROTOCOL_DSHOT : ACT_PROTOCOL_PWM;
+        if (pkt->len != 1U || pkt->data[0] > 1U || main_output->config.protocol != protocol
+            || (pkt->data[0] && !output_config_valid)) {
             ret = FMT_EINVAL;
             break;
         }
-
-        if (pwm_open_devices() != FMT_EOK) {
-            ret = FMT_ERROR;
-            break;
+        bool enable = pkt->data[0] != 0U;
+        if (enable && !output_open) {
+            ret = rt_device_open(&main_output->parent, RT_DEVICE_OFLAG_RDWR) == RT_EOK ? FMT_EOK : FMT_ERROR;
+            output_open = ret == FMT_EOK;
+        } else if (output_open && (!enable || !output_enabled || protocol == ACT_PROTOCOL_DSHOT)) {
+            int cmd = enable ? ACT_CMD_CHANNEL_ENABLE : ACT_CMD_CHANNEL_DISABLE;
+            ret = rt_device_control(&main_output->parent, cmd, NULL) == RT_EOK ? FMT_EOK : FMT_ERROR;
         }
-
-        ret = pwm_control_output(pkt->data[0] != 0U ? RT_TRUE : RT_FALSE);
+        output_enabled = enable && ret == FMT_EOK;
+        if (ret != FMT_EOK) {
+            debug("main_out: output control failed\n");
+        }
     } break;
 
+    case IO_CODE_CONFIG_DSHOT:
     case IO_CODE_CONFIG_ACTUATOR: {
-        if (pkt->len != sizeof(IO_ActuatorConfig)) {
+        uint16_t rate;
+        if (pkt->len != sizeof(rate)) {
             ret = FMT_EINVAL;
             break;
         }
 
-        IO_ActuatorConfig new_config = *((IO_ActuatorConfig*)pkt->data);
-
-        if (new_config.pwm_freq < PWM_MIN_FREQ_HZ || new_config.pwm_freq > PWM_MAX_FREQ_HZ) {
-            ret = FMT_EINVAL;
-            break;
+        memcpy(&rate, pkt->data, sizeof(rate));
+        ret = configure_output(pkt->code == IO_CODE_CONFIG_DSHOT ? ACT_PROTOCOL_DSHOT : ACT_PROTOCOL_PWM, rate);
+        output_config_valid = ret == FMT_EOK;
+        if (!output_config_valid) {
+            if (output_open) {
+                rt_device_control(&main_output->parent, ACT_CMD_CHANNEL_DISABLE, NULL);
+            }
+            output_enabled = false;
+            debug("main_out: configuration rejected; outputs disabled\n");
         }
-
-        motor_config = new_config;
-
-        if (pwm_open_devices() != FMT_EOK) {
-            ret = FMT_ERROR;
-            break;
-        }
-
-        ret = pwm_config_output(&motor_config);
     } break;
 
     case IO_CODE_CONFIG_RC: {
@@ -397,8 +283,10 @@ fmt_err_t interface_init(void)
     init_io_pkt(&rx_pkt);
     init_io_pkt(&tx_pkt);
 
-    pwm_main_dev = RT_NULL;
-    pwm_aux_dev = RT_NULL;
+    main_output = (actuator_dev_t)rt_device_find("main_out");
+    if (main_output == RT_NULL) {
+        return FMT_ERROR;
+    }
 
     ipc_dev = rt_device_find("ipc0_dev");
     if (ipc_dev == RT_NULL) {
@@ -408,8 +296,6 @@ fmt_err_t interface_init(void)
     if (rt_device_open(ipc_dev, RT_DEVICE_OFLAG_RDWR) != RT_EOK) {
         return FMT_ERROR;
     }
-
-    (void)pwm_open_devices();
 
     return FMT_EOK;
 }

@@ -168,6 +168,9 @@ menu "On-chip Peripheral Drivers"
         select RT_USING_PWM
         default n
         if BSP_USING_PWM
+            config BSP_USING_DSHOT
+                bool "Enable DShot300/600 on main_out"
+                default y
             config BSP_USING_PWM18
                 bool "Enable PWM18"
                 default y

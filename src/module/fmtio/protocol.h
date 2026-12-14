@@ -36,6 +36,9 @@ extern "C" {
 #define IO_CODE_CONFIG_RC       0x06
 #define IO_CODE_RC_DATA         0x07
 #define IO_CODE_DBG_TEXT        0x08
+#define IO_CODE_CONFIG_DSHOT    0x09
+#define IO_CODE_CTRL_DSHOT      0x0A
+#define IO_CODE_W_DSHOT         0x0B
 
 #define PKT_SIZE(_pkt) (sizeof(struct IOPacket) - IO_BUFFER_SIZE + (_pkt)->len)
 

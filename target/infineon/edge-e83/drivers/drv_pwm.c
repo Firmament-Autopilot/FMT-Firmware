@@ -454,7 +454,7 @@ static rt_size_t pwm_write_group(rt_uint16_t chan_sel, const rt_uint16_t* chan_v
     return size;
 }
 
-static rt_err_t main_pwm_config(actuator_dev_t dev, const struct actuator_configure* cfg)
+static rt_err_t output_config(actuator_dev_t dev, const struct actuator_configure* cfg)
 {
 #ifdef BSP_USING_DSHOT
     if (cfg->protocol == ACT_PROTOCOL_DSHOT) {
@@ -465,17 +465,10 @@ static rt_err_t main_pwm_config(actuator_dev_t dev, const struct actuator_config
         return ret;
     }
 #endif
-    DRV_DBG("main out configured: pwm frequency:%d\n", cfg->pwm_config.pwm_freq);
-    return pwm_config_group(dev, cfg, &main_pwm_group);
+    return pwm_config_group(dev, cfg, dev->parent.user_data);
 }
 
-static rt_err_t aux_pwm_config(actuator_dev_t dev, const struct actuator_configure* cfg)
-{
-    DRV_DBG("aux out configured: pwm frequency:%d\n", cfg->pwm_config.pwm_freq);
-    return pwm_config_group(dev, cfg, &aux_pwm_group);
-}
-
-static rt_err_t main_pwm_control(actuator_dev_t dev, int cmd, void* arg)
+static rt_err_t output_control(actuator_dev_t dev, int cmd, void* arg)
 {
 #ifdef BSP_USING_DSHOT
     if (cmd == ACT_CMD_SET_PROTOCOL) {
@@ -497,8 +490,6 @@ static rt_err_t main_pwm_control(actuator_dev_t dev, int cmd, void* arg)
         }
 
         dev->config.protocol = protocol;
-        dev->config.chan_num = protocol == ACT_PROTOCOL_DSHOT ? E83_DSHOT_CHANNELS : MAIN_PWM_CHAN;
-        dev->chan_mask = PWM_CH_MASK(dev->config.chan_num);
         return RT_EOK;
     }
 
@@ -513,73 +504,38 @@ static rt_err_t main_pwm_control(actuator_dev_t dev, int cmd, void* arg)
             return RT_EINVAL;
         }
     }
-#else
-    (void)dev;
 #endif
 
-    return pwm_control_group(cmd, &main_pwm_group, arg);
+    return pwm_control_group(cmd, dev->parent.user_data, arg);
 }
 
-static rt_err_t aux_pwm_control(actuator_dev_t dev, int cmd, void* arg)
-{
-    (void)dev;
-    (void)arg;
-
-    return pwm_control_group(cmd, &aux_pwm_group, arg);
-}
-
-static rt_size_t main_pwm_read(actuator_dev_t dev, rt_uint16_t chan_sel, rt_uint16_t* chan_val, rt_size_t size)
+static rt_size_t output_read(actuator_dev_t dev, rt_uint16_t chan_sel, rt_uint16_t* chan_val, rt_size_t size)
 {
 #ifdef BSP_USING_DSHOT
     if (dev->config.protocol == ACT_PROTOCOL_DSHOT) {
         return drv_dshot_read(chan_sel, chan_val, size);
     }
-#else
-    (void)dev;
 #endif
 
-    return pwm_read_group(chan_sel, chan_val, size, &main_pwm_group);
+    return pwm_read_group(chan_sel, chan_val, size, dev->parent.user_data);
 }
 
-static rt_size_t aux_pwm_read(actuator_dev_t dev, rt_uint16_t chan_sel, rt_uint16_t* chan_val, rt_size_t size)
-{
-    (void)dev;
-
-    return pwm_read_group(chan_sel, chan_val, size, &aux_pwm_group);
-}
-
-static rt_size_t main_pwm_write(actuator_dev_t dev, rt_uint16_t chan_sel, const rt_uint16_t* chan_val, rt_size_t size)
+static rt_size_t output_write(actuator_dev_t dev, rt_uint16_t chan_sel, const rt_uint16_t* chan_val, rt_size_t size)
 {
 #ifdef BSP_USING_DSHOT
     if (dev->config.protocol == ACT_PROTOCOL_DSHOT) {
         return drv_dshot_write(chan_sel, chan_val, size);
     }
-#else
-    (void)dev;
 #endif
 
-    return pwm_write_group(chan_sel, chan_val, size, &main_pwm_group);
+    return pwm_write_group(chan_sel, chan_val, size, dev->parent.user_data);
 }
 
-static rt_size_t aux_pwm_write(actuator_dev_t dev, rt_uint16_t chan_sel, const rt_uint16_t* chan_val, rt_size_t size)
-{
-    (void)dev;
-
-    return pwm_write_group(chan_sel, chan_val, size, &aux_pwm_group);
-}
-
-const static struct actuator_ops main_act_ops = {
-    .act_config = main_pwm_config,
-    .act_control = main_pwm_control,
-    .act_read = main_pwm_read,
-    .act_write = main_pwm_write,
-};
-
-const static struct actuator_ops aux_act_ops = {
-    .act_config = aux_pwm_config,
-    .act_control = aux_pwm_control,
-    .act_read = aux_pwm_read,
-    .act_write = aux_pwm_write,
+static const struct actuator_ops output_ops = {
+    .act_config = output_config,
+    .act_control = output_control,
+    .act_read = output_read,
+    .act_write = output_write,
 };
 
 static struct actuator_device main_act_dev = {
@@ -589,7 +545,7 @@ static struct actuator_device main_act_dev = {
                 .chan_num = MAIN_PWM_CHAN,
                 .pwm_config = { .pwm_freq = PWM_DEFAULT_FREQUENCY },
                 .dshot_config = { .speed = 300, .telem_req = RT_FALSE } },
-    .ops = &main_act_ops,
+    .ops = &output_ops,
 };
 
 static struct actuator_device aux_act_dev = {
@@ -598,8 +554,8 @@ static struct actuator_device aux_act_dev = {
     .config = { .protocol = ACT_PROTOCOL_PWM,
                 .chan_num = AUX_PWM_CHAN,
                 .pwm_config = { .pwm_freq = PWM_DEFAULT_FREQUENCY },
-                .dshot_config = { 0 } },
-    .ops = &aux_act_ops,
+                .dshot_config = { .speed = 300, .telem_req = RT_FALSE } },
+    .ops = &output_ops,
 };
 
 rt_err_t drv_pwm_init(void)
@@ -658,6 +614,7 @@ rt_err_t drv_pwm_init(void)
 #endif
 #if !PWM_USE_AUX_OUT
     (void)&aux_act_dev;
+    (void)&aux_pwm_group;
 #endif
 
 #if PWM_USE_MAIN_OUT
@@ -668,10 +625,10 @@ rt_err_t drv_pwm_init(void)
 #endif
 
 #if PWM_USE_MAIN_OUT
-    RT_TRY(hal_actuator_register(&main_act_dev, "aux_out", RT_DEVICE_FLAG_RDWR, NULL));
+    RT_TRY(hal_actuator_register(&main_act_dev, "aux_out", RT_DEVICE_FLAG_RDWR, &main_pwm_group));
 #endif
 #if PWM_USE_AUX_OUT
-    RT_TRY(hal_actuator_register(&aux_act_dev, "main_out", RT_DEVICE_FLAG_RDWR, NULL));
+    RT_TRY(hal_actuator_register(&aux_act_dev, "main_out", RT_DEVICE_FLAG_RDWR, &aux_pwm_group));
 #endif
 
     DRV_DBG("E83 PWM driver initialized (register main:%u aux:%u)\n", PWM_USE_MAIN_OUT, PWM_USE_AUX_OUT);
