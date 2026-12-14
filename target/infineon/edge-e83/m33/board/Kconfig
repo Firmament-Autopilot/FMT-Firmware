@@ -165,7 +165,7 @@ menu "On-chip Peripheral Drivers"
 
     menuconfig BSP_USING_PWM
         bool "Enable PWM"
-        select RT_USING_PWM
+        # The E83 driver registers FMT actuators and supplies its own pwm_set.
         default n
         if BSP_USING_PWM
             config BSP_USING_DSHOT

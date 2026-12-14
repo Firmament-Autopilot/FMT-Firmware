@@ -15,14 +15,14 @@
  *****************************************************************************/
 #include "interface.h"
 #include "debug.h"
+#include "drv_rc.h"
 #include "hal/actuator/actuator.h"
 #include <stddef.h>
 #include <string.h>
-#include "drv_rc.h"
 
-#define PWM_MIN_FREQ_HZ      (50U)
-#define PWM_MAX_FREQ_HZ      (400U)
-#define PWM_GROUP_CHAN_NUM   (8U)
+#define PWM_MIN_FREQ_HZ    (50U)
+#define PWM_MAX_FREQ_HZ    (400U)
+#define PWM_GROUP_CHAN_NUM (8U)
 
 static struct IOPacket rx_pkt, tx_pkt;
 static uint8_t _recv_sync = 0;
@@ -61,7 +61,7 @@ static fmt_err_t configure_output(int protocol, uint16_t rate)
     }
     struct actuator_configure cfg = main_output->config;
     if (protocol == ACT_PROTOCOL_DSHOT) {
-        if (cfg.dshot_config.speed == rate) {
+        if (output_config_valid && cfg.dshot_config.speed == rate) {
             return FMT_EOK;
         }
         cfg.dshot_config.speed = rate;
@@ -73,6 +73,69 @@ static fmt_err_t configure_output(int protocol, uint16_t rate)
     }
     main_output->config = cfg;
     return FMT_EOK;
+}
+
+static fmt_err_t control_output(int protocol, uint16_t enable)
+{
+    if (enable > 1U || main_output->config.protocol != protocol || (enable && !output_config_valid)) {
+        return FMT_EINVAL;
+    }
+
+    rt_err_t result = RT_EOK;
+    if (enable && !output_open) {
+        result = rt_device_open(&main_output->parent, RT_DEVICE_OFLAG_RDWR);
+        output_open = result == RT_EOK;
+    } else if (output_open && (!enable || !output_enabled || protocol == ACT_PROTOCOL_DSHOT)) {
+        int cmd = enable ? ACT_CMD_CHANNEL_ENABLE : ACT_CMD_CHANNEL_DISABLE;
+        result = rt_device_control(&main_output->parent, cmd, NULL);
+    }
+    output_enabled = enable && result == RT_EOK;
+    return result == RT_EOK ? FMT_EOK : FMT_ERROR;
+}
+
+static fmt_err_t handle_output_command(const struct IOPacket* pkt)
+{
+    bool configure = pkt->code == IO_CODE_CONFIG_DSHOT || pkt->code == IO_CODE_CONFIG_ACTUATOR;
+    bool dshot = pkt->code == IO_CODE_CONFIG_DSHOT || pkt->code == IO_CODE_CTRL_DSHOT;
+    int protocol = dshot ? ACT_PROTOCOL_DSHOT : ACT_PROTOCOL_PWM;
+    bool acknowledge = pkt->len == sizeof(IO_OutputRequest);
+    IO_OutputRequest request = { 0 };
+    if (!acknowledge && pkt->len != (configure ? sizeof(uint16_t) : sizeof(uint8_t))) {
+        return FMT_EINVAL;
+    }
+    memcpy(&request, pkt->data, pkt->len);
+
+    fmt_err_t result;
+    if (configure) {
+        result = configure_output(protocol, request.value);
+        /* Validate the initial hardware setup before acknowledging it. The
+         * separate control request still owns opening/enabling the outputs. */
+        if (acknowledge && result == FMT_EOK && rt_device_init(&main_output->parent) != RT_EOK) {
+            result = FMT_ERROR;
+        }
+        output_config_valid = result == FMT_EOK;
+        if (!output_config_valid) {
+            if (output_open) {
+                rt_device_control(&main_output->parent, ACT_CMD_CHANNEL_DISABLE, NULL);
+            }
+            output_enabled = false;
+        }
+    } else {
+        result = control_output(protocol, request.value);
+    }
+
+    if (acknowledge) {
+        IO_OutputAck ack = { .sequence = request.sequence, .command = pkt->code, .result = result };
+        if (send_io_cmd(IO_CODE_OUTPUT_ACK, &ack, sizeof(ack)) != FMT_EOK) {
+            if (!configure && request.value == 1U && result == FMT_EOK) {
+                control_output(protocol, 0U);
+            }
+            return FMT_EIO;
+        }
+    } else if (result != FMT_EOK) {
+        debug("main_out: output command rejected\n");
+    }
+    return result;
 }
 
 uint16_t fmt_get_rc_proto(void)
@@ -170,46 +233,11 @@ fmt_err_t handle_rx_packet(struct IOPacket* pkt)
     } break;
 
     case IO_CODE_CTRL_DSHOT:
-    case IO_CODE_CTRL_ACTUATOR: {
-        int protocol = pkt->code == IO_CODE_CTRL_DSHOT ? ACT_PROTOCOL_DSHOT : ACT_PROTOCOL_PWM;
-        if (pkt->len != 1U || pkt->data[0] > 1U || main_output->config.protocol != protocol
-            || (pkt->data[0] && !output_config_valid)) {
-            ret = FMT_EINVAL;
-            break;
-        }
-        bool enable = pkt->data[0] != 0U;
-        if (enable && !output_open) {
-            ret = rt_device_open(&main_output->parent, RT_DEVICE_OFLAG_RDWR) == RT_EOK ? FMT_EOK : FMT_ERROR;
-            output_open = ret == FMT_EOK;
-        } else if (output_open && (!enable || !output_enabled || protocol == ACT_PROTOCOL_DSHOT)) {
-            int cmd = enable ? ACT_CMD_CHANNEL_ENABLE : ACT_CMD_CHANNEL_DISABLE;
-            ret = rt_device_control(&main_output->parent, cmd, NULL) == RT_EOK ? FMT_EOK : FMT_ERROR;
-        }
-        output_enabled = enable && ret == FMT_EOK;
-        if (ret != FMT_EOK) {
-            debug("main_out: output control failed\n");
-        }
-    } break;
-
+    case IO_CODE_CTRL_ACTUATOR:
     case IO_CODE_CONFIG_DSHOT:
-    case IO_CODE_CONFIG_ACTUATOR: {
-        uint16_t rate;
-        if (pkt->len != sizeof(rate)) {
-            ret = FMT_EINVAL;
-            break;
-        }
-
-        memcpy(&rate, pkt->data, sizeof(rate));
-        ret = configure_output(pkt->code == IO_CODE_CONFIG_DSHOT ? ACT_PROTOCOL_DSHOT : ACT_PROTOCOL_PWM, rate);
-        output_config_valid = ret == FMT_EOK;
-        if (!output_config_valid) {
-            if (output_open) {
-                rt_device_control(&main_output->parent, ACT_CMD_CHANNEL_DISABLE, NULL);
-            }
-            output_enabled = false;
-            debug("main_out: configuration rejected; outputs disabled\n");
-        }
-    } break;
+    case IO_CODE_CONFIG_ACTUATOR:
+        ret = handle_output_command(pkt);
+        break;
 
     case IO_CODE_CONFIG_RC: {
         if (pkt->len != sizeof(IO_RCConfig)) {
@@ -271,7 +299,11 @@ fmt_err_t handle_rx_packet(struct IOPacket* pkt)
 void interface_listen(void)
 {
     uint8_t c;
-    while ((ipc_dev != RT_NULL) && (rt_device_read(ipc_dev, RT_WAITING_NO, &c, 1) == 1)) {
+    /* Wake on the first IPC byte so consecutive motor updates do not bunch
+     * up behind a polling delay. Keep servicing RC and sync every idle tick. */
+    rt_tick_t timeout = rt_tick_from_millisecond(1);
+    while (rt_device_read(ipc_dev, timeout, &c, 1) == 1) {
+        timeout = RT_WAITING_NO;
         if (io_parse_char(&rx_pkt, c) == FMT_EOK) {
             handle_rx_packet(&rx_pkt);
         }

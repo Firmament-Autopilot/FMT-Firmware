@@ -524,6 +524,12 @@ static rt_size_t output_write(actuator_dev_t dev, rt_uint16_t chan_sel, const rt
 {
 #ifdef BSP_USING_DSHOT
     if (dev->config.protocol == ACT_PROTOCOL_DSHOT) {
+        /* act set -a passes a full HAL buffer even after the mask is reduced
+         * to this bank. Keep the DMA driver's exact channel count check. */
+        if (chan_sel == dev->chan_mask && size == ACT_CHAN_NUM) {
+            rt_size_t count = dev->config.chan_num;
+            return drv_dshot_write(chan_sel, chan_val, count) == count ? size : 0;
+        }
         return drv_dshot_write(chan_sel, chan_val, size);
     }
 #endif

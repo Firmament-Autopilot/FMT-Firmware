@@ -26,16 +26,16 @@
 #include "cycfg_peripherals.h"
 #include "module/system/systime.h"
 
-#define DSHOT_FRAME_BITS    (16U)
-#define DSHOT_DMA_WORDS     (17U)
+#define DSHOT_FRAME_BITS       (16U)
+#define DSHOT_DMA_WORDS        (17U)
 /* Keep the same conservative frame spacing at both supported bit rates. */
-#define DSHOT_MIN_FRAME_US  (110U)
+#define DSHOT_MIN_FRAME_US     (110U)
 #define DSHOT_QUEUE_TIMEOUT_US (2000U)
 
 /* PERI0 group 1 has no spare dividers. Reuse the generated /1 clock without
  * changing it; the other PWM outputs keep their original 16.5-bit divider. */
-#define DSHOT_CLOCK_TYPE    CY_SYSCLK_DIV_8_BIT
-#define DSHOT_CLOCK_DIVIDER CYBSP_USB_OS_TIMER_CLK_DIV_NUM
+#define DSHOT_CLOCK_TYPE       CY_SYSCLK_DIV_8_BIT
+#define DSHOT_CLOCK_DIVIDER    CYBSP_USB_OS_TIMER_CLK_DIV_NUM
 
 struct dshot_channel {
     uint32_t counter;
@@ -44,35 +44,49 @@ struct dshot_channel {
     const cy_stc_tcpwm_pwm_config_t* pwm_config;
 };
 
-#define DSHOT_LANES 4U
+/* Both cores share DW1. Eight concurrent transfers can miss a DShot600
+ * compare swap and repeat a bit. Limit each core to two active transfers. */
+#define DSHOT_LANES 2U
 #define DSHOT_IDLE  E83_DSHOT_CHANNELS
-#define DSHOT_CHANNEL(counter, group, index) \
-    { counter, PCLK_TCPWM0_CLOCK_COUNTER_EN##counter, PERI_0_TRIG_IN_MUX_0_TCPWM0_TR_OUT0##counter, &tcpwm_0_group_##group##_cnt_##index##_config }
+#define DSHOT_CHANNEL(counter, group, index)                                                                                                        \
+    {                                                                                                                                               \
+        counter, PCLK_TCPWM0_CLOCK_COUNTER_EN##counter, PERI_0_TRIG_IN_MUX_0_TCPWM0_TR_OUT0##counter, &tcpwm_0_group_##group##_cnt_##index##_config \
+    }
 
 #if defined(COMPONENT_CM33) || defined(CORE_NAME_CM33_0)
-#define DSHOT_DMA_FIRST 4U
+    #define DSHOT_DMA_FIRST 4U
 static const struct dshot_channel channels[E83_DSHOT_CHANNELS] = {
-    DSHOT_CHANNEL(258, 1, 2), DSHOT_CHANNEL(259, 1, 3), DSHOT_CHANNEL(260, 1, 4), DSHOT_CHANNEL(5, 0, 5),
-    DSHOT_CHANNEL(278, 1, 22), DSHOT_CHANNEL(279, 1, 23), DSHOT_CHANNEL(4, 0, 4), DSHOT_CHANNEL(261, 1, 5),
+    DSHOT_CHANNEL(258, 1, 2),
+    DSHOT_CHANNEL(259, 1, 3),
+    DSHOT_CHANNEL(260, 1, 4),
+    DSHOT_CHANNEL(5, 0, 5),
+    DSHOT_CHANNEL(278, 1, 22),
+    DSHOT_CHANNEL(279, 1, 23),
+    DSHOT_CHANNEL(4, 0, 4),
+    DSHOT_CHANNEL(261, 1, 5),
 };
 static const IRQn_Type dma_irqs[DSHOT_LANES] = {
-    m33syscpuss_interrupts_dw1_4_IRQn, m33syscpuss_interrupts_dw1_5_IRQn,
-    m33syscpuss_interrupts_dw1_6_IRQn, m33syscpuss_interrupts_dw1_7_IRQn,
+    m33syscpuss_interrupts_dw1_4_IRQn,
+    m33syscpuss_interrupts_dw1_5_IRQn,
 };
 #elif defined(COMPONENT_CM55) || defined(CORE_NAME_CM55_0)
-#define DSHOT_DMA_FIRST 0U
+    #define DSHOT_DMA_FIRST 0U
 static const struct dshot_channel channels[E83_DSHOT_CHANNELS] = {
-    DSHOT_CHANNEL(271, 1, 15), DSHOT_CHANNEL(264, 1, 8), DSHOT_CHANNEL(265, 1, 9), DSHOT_CHANNEL(266, 1, 10),
-    DSHOT_CHANNEL(267, 1, 11), DSHOT_CHANNEL(269, 1, 13), DSHOT_CHANNEL(273, 1, 17), DSHOT_CHANNEL(275, 1, 19),
+    DSHOT_CHANNEL(271, 1, 15),
+    DSHOT_CHANNEL(264, 1, 8),
+    DSHOT_CHANNEL(265, 1, 9),
+    DSHOT_CHANNEL(266, 1, 10),
+    DSHOT_CHANNEL(267, 1, 11),
+    DSHOT_CHANNEL(269, 1, 13),
+    DSHOT_CHANNEL(273, 1, 17),
+    DSHOT_CHANNEL(275, 1, 19),
 };
 static const IRQn_Type dma_irqs[DSHOT_LANES] = {
     m33syscpuss_interrupts_dw1_0_IRQn,
     m33syscpuss_interrupts_dw1_1_IRQn,
-    m33syscpuss_interrupts_dw1_2_IRQn,
-    m33syscpuss_interrupts_dw1_3_IRQn,
 };
 #else
-#error Select the E83 output owner (CM33 or CM55)
+    #error Select the E83 output owner (CM33 or CM55)
 #endif
 
 /* Each descriptor and each channel occupies whole 32-byte cache lines. The
@@ -112,7 +126,9 @@ static rt_bool_t configured;
 static rt_bool_t stopped_after_frame;
 static volatile rt_bool_t enabled;
 static volatile uint8_t active_channel[DSHOT_LANES];
-static volatile uint8_t pending_channel[DSHOT_LANES];
+/* One FIFO per lane, linked by channel number. Each waveform can occur once. */
+static volatile uint8_t next_channel[E83_DSHOT_CHANNELS];
+static uint64_t queued_us[E83_DSHOT_CHANNELS];
 static void dshot_start_channel(uint32_t channel);
 static void dshot_clean_cache(void* address, uint32_t size)
 {
@@ -138,7 +154,7 @@ static void dshot_stop_all(void)
         Cy_DMA_Channel_Disable(DW1, DSHOT_DMA_FIRST + lane);
         Cy_DMA_Channel_ClearInterrupt(DW1, DSHOT_DMA_FIRST + lane);
         NVIC_ClearPendingIRQ(dma_irqs[lane]);
-        active_channel[lane] = pending_channel[lane] = DSHOT_IDLE;
+        active_channel[lane] = DSHOT_IDLE;
     }
     for (uint32_t i = 0; i < E83_DSHOT_CHANNELS; i++) {
         uint32_t counter = channels[i].counter;
@@ -163,12 +179,12 @@ static void dshot_dma_isr(uint32_t lane)
     rt_interrupt_enter();
     cy_en_dma_intr_cause_t status = Cy_DMA_Channel_GetStatus(DW1, dma);
     Cy_DMA_Channel_ClearInterrupt(DW1, dma);
-    if (enabled && status == CY_DMA_INTR_CAUSE_COMPLETION) {
-        uint8_t previous = active_channel[lane];
-        uint8_t next = pending_channel[lane];
-        active_channel[lane] = pending_channel[lane] = DSHOT_IDLE;
+    uint8_t previous = active_channel[lane];
+    if (enabled && status == CY_DMA_INTR_CAUSE_COMPLETION && previous != DSHOT_IDLE) {
+        uint8_t next = next_channel[previous];
+        active_channel[lane] = DSHOT_IDLE;
         if (next != DSHOT_IDLE) {
-            if (previous == DSHOT_IDLE || systime_now_us() - last_start_us[previous] >= DSHOT_QUEUE_TIMEOUT_US) {
+            if (systime_now_us() - queued_us[next] >= DSHOT_QUEUE_TIMEOUT_US) {
                 dshot_stop_all();
             } else {
                 dshot_start_channel(next);
@@ -185,14 +201,10 @@ static void dshot_dma_isr(uint32_t lane)
 
 static void dshot_dma0_isr(void) { dshot_dma_isr(0U); }
 static void dshot_dma1_isr(void) { dshot_dma_isr(1U); }
-static void dshot_dma2_isr(void) { dshot_dma_isr(2U); }
-static void dshot_dma3_isr(void) { dshot_dma_isr(3U); }
 
 static const cy_israddress dma_handlers[DSHOT_LANES] = {
     dshot_dma0_isr,
     dshot_dma1_isr,
-    dshot_dma2_isr,
-    dshot_dma3_isr,
 };
 
 static rt_bool_t dshot_dma_active(uint32_t lane)
@@ -359,10 +371,9 @@ rt_err_t drv_dshot_configure(const struct actuator_configure* cfg)
         pwm.swapInput = CY_TCPWM_INPUT_1;
         pwm.swapInputMode = CY_TCPWM_INPUT_LEVEL;
         pwm.interruptSources = 0U;
+        /* M7/M8 use LINE_COMPL. Keep the board's inverted source and output
+         * polarity so both the data pulses and the disabled level match LINE. */
         pwm.pwmOnDisable = CY_TCPWM_PWM_OUTPUT_LOW;
-        pwm.invertPWMOutN = CY_TCPWM_PWM_INVERT_DISABLE;
-        pwm.linecompl_out_sel = CY_TCPWM_OUTPUT_PWM_SIGNAL;
-        pwm.linecompl_out_sel_buff = CY_TCPWM_OUTPUT_PWM_SIGNAL;
         pwm.trigger0Event = CY_TCPWM_CNT_TRIGGER_ON_TC;
         pwm.trigger1Event = CY_TCPWM_CNT_TRIGGER_ON_DISABLED;
 
@@ -418,11 +429,16 @@ static void dshot_queue_channel(uint32_t channel, uint16_t value)
     data->compare[17] = 0U;
     dshot_clean_cache(data->compare, sizeof(data->compare));
     last_value[channel] = value;
-    uint32_t lane = channel % DSHOT_LANES;
-    if (active_channel[lane] == DSHOT_IDLE) {
+    uint8_t tail = active_channel[channel % DSHOT_LANES];
+    next_channel[channel] = DSHOT_IDLE;
+    if (tail == DSHOT_IDLE) {
         dshot_start_channel(channel);
     } else {
-        pending_channel[lane] = channel;
+        while (next_channel[tail] != DSHOT_IDLE) {
+            tail = next_channel[tail];
+        }
+        queued_us[channel] = systime_now_us();
+        next_channel[tail] = channel;
     }
 }
 
@@ -432,8 +448,7 @@ static void dshot_start_channel(uint32_t channel)
     uint32_t counter = channels[channel].counter;
     uint32_t lane = channel % DSHOT_LANES;
     uint32_t dma = DSHOT_DMA_FIRST + lane;
-    if (Cy_TrigMux_Connect(channels[channel].trigger_in, PERI_0_TRIG_OUT_MUX_0_PDMA1_TR_IN0 + dma,
-                           false, TRIGGER_TYPE_EDGE) != CY_TRIGMUX_SUCCESS) {
+    if (Cy_TrigMux_Connect(channels[channel].trigger_in, PERI_0_TRIG_OUT_MUX_0_PDMA1_TR_IN0 + dma, false, TRIGGER_TYPE_EDGE) != CY_TRIGMUX_SUCCESS) {
         dshot_stop_all();
         return;
     }
@@ -521,10 +536,17 @@ rt_size_t drv_dshot_write(rt_uint16_t chan_sel, const rt_uint16_t* chan_val, rt_
         uint32_t lane = i % DSHOT_LANES;
         uint8_t active = active_channel[lane];
         if (active != DSHOT_IDLE) {
-            if (now - last_start_us[active] >= DSHOT_MIN_FRAME_US && dshot_dma_active(lane)) {
+            uint64_t elapsed = now - last_start_us[active];
+            if (elapsed >= DSHOT_QUEUE_TIMEOUT_US || (elapsed >= DSHOT_MIN_FRAME_US && dshot_dma_active(lane))) {
                 dshot_stop_all();
+                goto rejected;
             }
-            goto rejected;
+            /* Separate actuator mappings can append idle channels to a lane. */
+            for (uint8_t ch = active; ch != DSHOT_IDLE; ch = next_channel[ch]) {
+                if (ch == i) {
+                    goto rejected;
+                }
+            }
         }
     }
     for (uint32_t i = 0; i < E83_DSHOT_CHANNELS; i++) {

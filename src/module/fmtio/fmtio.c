@@ -19,7 +19,7 @@
 #include "hal/rc/rc.h"
 #include "hal/serial/serial.h"
 
-#define EVENT_FMTIO_RX (1) // 1 << 0
+#define EVENT_FMTIO_RX          (1) // 1 << 0
 
 #define FMTIO_MOTOR_CHANNEL_NUM 8
 #define FMTIO_RC_CHANNEL_NUM    16
@@ -50,10 +50,14 @@ static uint8_t rc_updated;
 /* suspend io package transfer */
 static uint8_t io_comm_suspend;
 /* io default configuration */
-static IO_ActuatorConfig actuator_config = { .pwm_freq = 50 };
 #ifdef FMTIO_USING_DSHOT
-static uint16_t io_dshot_speed;
-static uint8_t io_output_enabled;
+    #define EVENT_FMTIO_SYNC         (1U << 1)
+    #define IO_OUTPUT_ACK_TIMEOUT_MS 100
+static bool io_enable_requested;
+static bool io_output_enabled;
+static fmt_err_t io_output_request(uint8_t code, uint16_t value);
+#else
+static IO_ActuatorConfig actuator_config = { .pwm_freq = 50 };
 #endif
 static IO_RCConfig rc_config = { .protocol = 1, .sample_time = 0.05 };
 
@@ -101,10 +105,33 @@ static rt_err_t io_rx_ind(rt_device_t dev, rt_size_t size)
     return rt_event_send(&fmtio_event, EVENT_FMTIO_RX);
 }
 
+#ifdef FMTIO_USING_DSHOT
+/* The caller holds tx_lock across the request and the state update. */
+static fmt_err_t io_actuator_config(const struct actuator_configure* cfg)
+{
+    if (cfg->protocol == ACT_PROTOCOL_DSHOT) {
+        return io_output_request(IO_CODE_CONFIG_DSHOT, cfg->dshot_config.speed);
+    }
+    return io_output_request(IO_CODE_CONFIG_ACTUATOR, cfg->pwm_config.pwm_freq);
+}
+
+static fmt_err_t io_actuator_control(bool enable)
+{
+    uint8_t code = act_dev.config.protocol == ACT_PROTOCOL_DSHOT ? IO_CODE_CTRL_DSHOT : IO_CODE_CTRL_ACTUATOR;
+    fmt_err_t result = io_output_request(code, enable);
+    io_output_enabled = enable && result == FMT_EOK;
+    if (enable && result == FMT_ETIMEOUT) {
+        /* The peer may have enabled the outputs before its ACK was lost. */
+        (void)io_output_request(code, 0U);
+    }
+    return result;
+}
+#else
 static fmt_err_t io_actuator_config(IO_ActuatorConfig config)
 {
     return send_io_cmd(IO_CODE_CONFIG_ACTUATOR, &config, sizeof(IO_ActuatorConfig));
 }
+#endif
 
 static fmt_err_t io_rc_config(IO_RCConfig config)
 {
@@ -114,25 +141,23 @@ static fmt_err_t io_rc_config(IO_RCConfig config)
 static fmt_err_t io_default_config(void)
 {
 #ifdef FMTIO_USING_DSHOT
-    fmt_err_t result;
+    fmt_err_t result = FMT_EOK;
     rt_mutex_take(tx_lock, RT_WAITING_FOREVER);
-    if (io_dshot_speed) {
-        result = send_io_cmd(IO_CODE_CONFIG_DSHOT, &io_dshot_speed, sizeof(io_dshot_speed));
-    } else {
-        result = io_actuator_config(actuator_config);
-    }
-    if (result == FMT_EOK && io_output_enabled) {
-        result = send_io_cmd(io_dshot_speed ? IO_CODE_CTRL_DSHOT : IO_CODE_CTRL_ACTUATOR,
-                             &io_output_enabled, sizeof(io_output_enabled));
+    io_output_enabled = false;
+    if (act_dev.parent.flag & RT_DEVICE_FLAG_ACTIVATED) {
+        result = io_actuator_config(&act_dev.config);
+        if (result == FMT_EOK) {
+            result = io_actuator_control(io_enable_requested);
+        }
     }
     rt_mutex_release(tx_lock);
-    FMT_TRY(result);
+    fmt_err_t rc_result = io_rc_config(rc_config);
+    return result == FMT_EOK ? rc_result : result;
 #else
     FMT_TRY(io_actuator_config(actuator_config));
-#endif
     FMT_TRY(io_rc_config(rc_config));
-
     return FMT_EOK;
+#endif
 }
 
 static fmt_err_t handle_rc_pkt(struct IOPacket* pkt)
@@ -150,21 +175,31 @@ static fmt_err_t handle_rc_pkt(struct IOPacket* pkt)
     return FMT_EOK;
 }
 
-static fmt_err_t local_rx_handler(struct IOPacket* pkt)
+static bool io_valid_crc(struct IOPacket* pkt)
 {
     uint8_t crc = pkt->crc;
+    pkt->crc = 0;
+    return crc == crc_packet(pkt);
+}
+
+static fmt_err_t local_rx_handler(struct IOPacket* pkt)
+{
     fmt_err_t ret = FMT_EOK;
 
-    pkt->crc = 0;
-    if (crc != crc_packet(pkt)) {
+    if (!io_valid_crc(pkt)) {
         return FMT_EINVAL;
     }
 
     switch (pkt->code) {
     case IO_CODE_SYNC: {
+#ifdef FMTIO_USING_DSHOT
+        /* A SYNC can arrive while an output request owns the parser. Defer
+         * replay so it cannot start a second request inside the first one. */
+        rt_event_send(&fmtio_event, EVENT_FMTIO_SYNC);
+#else
         send_io_cmd(IO_CODE_SYNC, NULL, 0);
-        /* get io sync message, configure it */
         ret = io_default_config();
+#endif
     } break;
 
     case IO_CODE_RC_DATA: {
@@ -184,6 +219,52 @@ static fmt_err_t local_rx_handler(struct IOPacket* pkt)
     return ret;
 }
 
+#ifdef FMTIO_USING_DSHOT
+static fmt_err_t io_output_request(uint8_t code, uint16_t value)
+{
+    static uint16_t sequence;
+    IO_OutputRequest request = { .value = value, .sequence = ++sequence };
+    FMT_TRY(send_io_cmd(code, &request, sizeof(request)));
+
+    /* Device open runs before fmtio_loop starts. Read the reply here, using
+     * the same parser and lock as the background receiver. */
+    rt_tick_t start = rt_tick_get();
+    rt_tick_t timeout = rt_tick_from_millisecond(IO_OUTPUT_ACK_TIMEOUT_MS);
+    for (;;) {
+        rt_tick_t elapsed = rt_tick_get() - start;
+        uint8_t c;
+        if (elapsed >= timeout || rt_device_read(fmtio_dev, timeout - elapsed, &c, 1) != 1) {
+            return FMT_ETIMEOUT;
+        }
+        if (io_parse_char(&io_rx_pkt, c) != FMT_EOK) {
+            continue;
+        }
+        if (io_rx_pkt.code != IO_CODE_OUTPUT_ACK) {
+            local_rx_handler(&io_rx_pkt);
+            continue;
+        }
+        IO_OutputAck ack;
+        if (io_rx_pkt.len == sizeof(ack) && io_valid_crc(&io_rx_pkt)) {
+            memcpy(&ack, io_rx_pkt.data, sizeof(ack));
+            if (ack.sequence == request.sequence && ack.command == code) {
+                return ack.result == FMT_EOK ? FMT_EOK : FMT_ERROR;
+            }
+        }
+    }
+}
+
+static void handle_rx_packet(void)
+{
+    uint8_t c;
+    rt_mutex_take(tx_lock, RT_WAITING_FOREVER);
+    while (!io_comm_suspend && rt_device_read(fmtio_dev, 0, &c, 1)) {
+        if (io_parse_char(&io_rx_pkt, c) == FMT_EOK) {
+            local_rx_handler(&io_rx_pkt);
+        }
+    }
+    rt_mutex_release(tx_lock);
+}
+#else
 static fmt_err_t handle_rx_packet(void)
 {
     uint8_t c;
@@ -195,17 +276,12 @@ static fmt_err_t handle_rx_packet(void)
 
     while (rt_device_read(fmtio_dev, 0, &c, 1)) {
         if (io_parse_char(&io_rx_pkt, c) == FMT_EOK) {
-            /* handle rx pkg locally */
             ret = local_rx_handler(&io_rx_pkt);
-            /* call user defined rx handler */
-            // if (_rx_handler) {
-            //     _rx_handler(&io_rx_pkt);
-            // }
         }
     }
-
     return ret;
 }
+#endif
 
 static rt_err_t rc_configure(rc_dev_t rc, struct rc_configure* cfg)
 {
@@ -270,16 +346,18 @@ static rt_err_t pwm_config(actuator_dev_t dev, const struct actuator_configure* 
         if ((speed != 300U && speed != 600U) || cfg->dshot_config.telem_req) {
             return RT_EINVAL;
         }
-        rt_mutex_take(tx_lock, RT_WAITING_FOREVER);
-        fmt_err_t result = send_io_cmd(IO_CODE_CONFIG_DSHOT, &speed, sizeof(speed));
-        if (result == FMT_EOK) {
-            io_dshot_speed = speed;
-            dev->config = *cfg;
-        }
-        rt_mutex_release(tx_lock);
-        return result == FMT_EOK ? RT_EOK : RT_ERROR;
+    } else if (cfg->protocol != ACT_PROTOCOL_PWM) {
+        return RT_EINVAL;
     }
-#endif
+    rt_mutex_take(tx_lock, RT_WAITING_FOREVER);
+    fmt_err_t result = io_actuator_config(cfg);
+    if (result == FMT_EOK) {
+        dev->config = *cfg;
+    } else {
+        io_enable_requested = false;
+        io_output_enabled = false;
+    }
+#else
     IO_ActuatorConfig new_config = { .pwm_freq = cfg->pwm_config.pwm_freq };
 
     if (actuator_config.pwm_freq == new_config.pwm_freq) {
@@ -293,6 +371,7 @@ static rt_err_t pwm_config(actuator_dev_t dev, const struct actuator_configure* 
         actuator_config = new_config;
         dev->config = *cfg;
     }
+#endif
     rt_mutex_release(tx_lock);
     return result == FMT_EOK ? RT_EOK : RT_ERROR;
 }
@@ -319,20 +398,17 @@ static rt_err_t pwm_control(actuator_dev_t dev, int cmd, void* arg)
     case ACT_CMD_CHANNEL_ENABLE:
     case ACT_CMD_CHANNEL_DISABLE: {
         uint8_t enable = cmd == ACT_CMD_CHANNEL_ENABLE;
-        uint8_t code = IO_CODE_CTRL_ACTUATOR;
 #ifdef FMTIO_USING_DSHOT
-        if (dev->config.protocol == ACT_PROTOCOL_DSHOT) {
-            if (enable && !io_dshot_speed) {
-                return RT_ERROR;
-            }
-            code = IO_CODE_CTRL_DSHOT;
-        }
         rt_mutex_take(tx_lock, RT_WAITING_FOREVER);
-#endif
-        fmt_err_t err = send_io_cmd(code, &enable, sizeof(enable));
-#ifdef FMTIO_USING_DSHOT
-        io_output_enabled = enable && err == FMT_EOK;
+        if (enable && !(dev->parent.flag & RT_DEVICE_FLAG_ACTIVATED)) {
+            rt_mutex_release(tx_lock);
+            return RT_ERROR;
+        }
+        fmt_err_t err = io_actuator_control(enable);
+        io_enable_requested = io_output_enabled;
         rt_mutex_release(tx_lock);
+#else
+        fmt_err_t err = send_io_cmd(IO_CODE_CTRL_ACTUATOR, &enable, sizeof(enable));
 #endif
         ret = (err == FMT_EOK) ? RT_EOK : RT_ERROR;
     } break;
@@ -347,7 +423,15 @@ static rt_err_t pwm_control(actuator_dev_t dev, int cmd, void* arg)
 
 static rt_size_t pwm_read(actuator_dev_t dev, rt_uint16_t chan_sel, rt_uint16_t* chan_val, rt_size_t size)
 {
-    // TODO
+#ifdef FMTIO_USING_DSHOT
+    /* FMTIO has no PWM readback. The original act command restores this
+     * buffer even on a failed read, so give it a defined minimum value. */
+    if (dev->config.protocol == ACT_PROTOCOL_PWM) {
+        for (rt_size_t i = 0; i < size && i < FMTIO_MOTOR_CHANNEL_NUM; i++) {
+            chan_val[i] = dev->range[0];
+        }
+    }
+#endif
     return 0;
 }
 
@@ -362,26 +446,33 @@ static rt_size_t pwm_write(actuator_dev_t dev, rt_uint16_t chan_sel, const rt_ui
         }
     }
 
-    uint8_t code = IO_CODE_W_ACTUATOR;
+    rt_size_t count = size;
 #ifdef FMTIO_USING_DSHOT
-    if (dev->config.protocol == ACT_PROTOCOL_DSHOT) {
-        if (!io_output_enabled) {
-            return 0;
-        }
-        code = IO_CODE_W_DSHOT;
+    /* The HAL masks act set -a to the physical channels but keeps the
+     * caller's full buffer size. Only transmit the selected values. */
+    if (chan_sel == dev->chan_mask && size == ACT_CHAN_NUM) {
+        count = chan_num;
     }
 #endif
-    if (!chan_num || chan_num > FMTIO_MOTOR_CHANNEL_NUM || size != chan_num) {
+    if (!chan_num || chan_num > FMTIO_MOTOR_CHANNEL_NUM || count != chan_num) {
         return 0;
     }
     /* construct io data: <chan_sel> [chan val1] [chan val2] ... */
     data[0] = chan_sel;
     memcpy(&data[1], chan_val, chan_num * sizeof(uint16_t));
-    if (send_io_cmd(code, data, chan_num * sizeof(uint16_t) + sizeof(chan_sel)) != FMT_EOK) {
-        return 0;
+    uint16_t len = (chan_num + 1U) * sizeof(uint16_t);
+#ifdef FMTIO_USING_DSHOT
+    rt_mutex_take(tx_lock, RT_WAITING_FOREVER);
+    fmt_err_t result = FMT_ERROR;
+    if (io_output_enabled) {
+        uint8_t code = dev->config.protocol == ACT_PROTOCOL_DSHOT ? IO_CODE_W_DSHOT : IO_CODE_W_ACTUATOR;
+        result = send_io_cmd(code, data, len);
     }
-
-    return size;
+    rt_mutex_release(tx_lock);
+#else
+    fmt_err_t result = send_io_cmd(IO_CODE_W_ACTUATOR, data, len);
+#endif
+    return result == FMT_EOK ? size : 0;
 }
 
 /**
@@ -449,15 +540,27 @@ void fmtio_loop(void)
     rt_uint32_t recv_set = 0;
     rt_uint32_t wait_set = EVENT_FMTIO_RX;
 
+#ifdef FMTIO_USING_DSHOT
+    /* Startup already confirmed output configuration during device open. */
+    wait_set |= EVENT_FMTIO_SYNC;
+    io_rc_config(rc_config);
+#else
     /* try to re-configure io at the beginning, this is needed in case that fmu's configuration has changed
      * and then reboot. */
     io_default_config();
+#endif
 
     while (1) {
         /* wait event happen or timeout */
         rt_err = rt_event_recv(&fmtio_event, wait_set, RT_EVENT_FLAG_OR | RT_EVENT_FLAG_CLEAR, 10, &recv_set);
 
         if (rt_err == RT_EOK) {
+#ifdef FMTIO_USING_DSHOT
+            /* M33 will request another sync if replay fails. */
+            if ((recv_set & EVENT_FMTIO_SYNC) && io_default_config() == FMT_EOK) {
+                send_io_cmd(IO_CODE_SYNC, NULL, 0);
+            }
+#endif
             if (recv_set & EVENT_FMTIO_RX) {
                 handle_rx_packet();
             }

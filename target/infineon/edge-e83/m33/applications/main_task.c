@@ -19,7 +19,6 @@
 #include "interface.h"
 #include "module/task_manager/task_manager.h"
 
-
 static fmt_err_t task_init(void)
 {
     FMT_TRY(interface_init());
@@ -56,7 +55,6 @@ static void task_entry(void* parameter)
             /* try send sync cmd to fmu */
             PERIOD_EXECUTE(fmu_sync, 2000, send_io_cmd(IO_CODE_SYNC, NULL, 0););
         }
-        sys_msleep(1);
     }
 }
 
