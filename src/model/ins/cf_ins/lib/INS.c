@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'INS'.
  *
- * Model version                  : 1.4502
+ * Model version                  : 1.4504
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Fri Dec 11 15:33:13 2026
+ * C/C++ source code generated on : Thu Dec 17 16:37:20 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -1235,6 +1235,10 @@ Parameters_INS_T INS_P = {
   0U,
   1U,
   0U,
+  8U,
+  6U,
+  1U,
+  0U,
   1U,
   0U,
   1U,
@@ -1961,6 +1965,17 @@ void INS_step(void)
    */
   rtb_heading_valid_j = (rtb_Compare == INS_P.CompareToConstant2_const_b);
 
+  /* Relay: '<S433>/Relay' incorporates:
+   *  Inport: '<Root>/GPS_uBlox'
+   */
+  if (INS_U.GPS_uBlox.numSV >= INS_P.Relay_OnVal_h) {
+    INS_DWork.Relay_Mode_e = true;
+  } else {
+    if (INS_U.GPS_uBlox.numSV <= INS_P.Relay_OffVal_e) {
+      INS_DWork.Relay_Mode_e = false;
+    }
+  }
+
   /* Gain: '<S437>/Gain2' incorporates:
    *  Constant: '<S437>/Constant1'
    *  Gain: '<S437>/Gain1'
@@ -2227,6 +2242,13 @@ void INS_step(void)
 
   /* End of Outputs for SubSystem: '<S394>/WGS84_Model' */
 
+  /* Relay: '<S433>/Relay' */
+  if (INS_DWork.Relay_Mode_e) {
+    rtb_Compare = INS_P.Relay_YOn_j;
+  } else {
+    rtb_Compare = INS_P.Relay_YOff_e;
+  }
+
   /* Sum: '<S442>/Sum' incorporates:
    *  Constant: '<S440>/Constant'
    *  Inport: '<Root>/GPS_uBlox'
@@ -2235,8 +2257,8 @@ void INS_step(void)
    *  UnitDelay: '<S442>/Unit Delay'
    */
   rtb_Saturation1_j_idx_0 = ((INS_U.GPS_uBlox.hAcc <
-    INS_P.CompareToConstant_const_d4) && (rtb_Switch_op != 0) && rtb_Delay_jd) +
-    INS_DWork.UnitDelay_DSTATE;
+    INS_P.CompareToConstant_const_d4) && (rtb_Switch_op != 0) && (rtb_Compare !=
+    0) && rtb_Delay_jd) + INS_DWork.UnitDelay_DSTATE;
 
   /* Saturate: '<S442>/Saturation' */
   if (rtb_Saturation1_j_idx_0 > INS_P.Saturation_UpperSat_a) {
@@ -2860,9 +2882,9 @@ void INS_step(void)
   if (INS_U.MAG.timestamp != INS_DWork.DelayInput1_DSTATE_n) {
     INS_DWork.DiscreteTimeIntegrator_DSTAT_lg =
       INS_P.DiscreteTimeIntegrator_IC_k;
-    rtb_Compare = INS_P.Constant1_Value_ev;
+    rtb_Switch_op = INS_P.Constant1_Value_ev;
   } else {
-    rtb_Compare = INS_DWork.Delay_DSTATE_fp;
+    rtb_Switch_op = INS_DWork.Delay_DSTATE_fp;
   }
 
   /* Logic: '<S460>/Logical Operator4' incorporates:
@@ -2886,7 +2908,7 @@ void INS_step(void)
     INS_P.Sensor_Valid_mag_max)) && ((INS_P.Sensor_Valid_mag_min <
     INS_U.MAG.mag_z) && (INS_U.MAG.mag_z < INS_P.Sensor_Valid_mag_max)) &&
     (INS_DWork.DiscreteTimeIntegrator_DSTAT_lg < INS_P.Sensor_Valid_timeout_b) &&
-    (rtb_Compare != 0));
+    (rtb_Switch_op != 0));
 
   /* Product: '<S461>/Multiply' incorporates:
    *  Constant: '<S461>/default_mag_quality'
@@ -2974,7 +2996,7 @@ void INS_step(void)
   /* End of Update for DiscreteIntegrator: '<S460>/Discrete-Time Integrator' */
 
   /* Update for Delay: '<S475>/Delay' */
-  INS_DWork.Delay_DSTATE_fp = rtb_Compare;
+  INS_DWork.Delay_DSTATE_fp = rtb_Switch_op;
 
   /* End of Outputs for SubSystem: '<S3>/MAG_PreProcess' */
 
@@ -3241,9 +3263,9 @@ void INS_step(void)
   }
 
   if (INS_DWork.Relay_Mode_n) {
-    rtb_Switch_op = INS_P.Sensor_Valid_q_high;
+    rtb_Compare = INS_P.Sensor_Valid_q_high;
   } else {
-    rtb_Switch_op = INS_P.Sensor_Valid_q_low;
+    rtb_Compare = INS_P.Sensor_Valid_q_low;
   }
 
   /* End of Relay: '<S478>/Relay' */
@@ -3269,7 +3291,7 @@ void INS_step(void)
                     (INS_U.Optical_Flow.vx < INS_P.Sensor_Valid_max_vel) &&
                     ((INS_P.Sensor_Valid_min_vel < INS_U.Optical_Flow.vy) &&
                      (INS_U.Optical_Flow.vy < INS_P.Sensor_Valid_max_vel)) &&
-                    (rtb_Switch_op != 0) &&
+                    (rtb_Compare != 0) &&
                     (INS_DWork.DiscreteTimeIntegrator_DSTATE_g <
                      INS_P.Sensor_Valid_timeout_ai) && rtb_Switch_g3 &&
                     rtb_Compare_c5);

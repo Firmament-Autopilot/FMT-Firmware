@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'FMS'.
  *
- * Model version                  : 1.2417
+ * Model version                  : 1.2436
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Fri Dec 11 18:51:34 2026
+ * C/C++ source code generated on : Thu Dec 17 16:37:47 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -109,13 +109,12 @@ extern void FMS_HoldControl_e_Init(DW_HoldControl_FMS_g_T *localDW);
 extern void FMS_HoldControl_kp_Reset(DW_HoldControl_FMS_g_T *localDW);
 extern void FMS_HoldControl_k(real32_T rtu_FMS_In, real32_T
   *rty_psi_rate_cmd_radPs, DW_HoldControl_FMS_g_T *localDW);
-extern void FMS_MoveControl_j_Init(DW_MoveControl_FMS_c_T *localDW);
-extern void FMS_MoveControl_l_Reset(DW_MoveControl_FMS_c_T *localDW);
-extern void FMS_MoveControl_b(real32_T rtu_FMS_In, real32_T
-  *rty_psi_rate_cmd_radPs, const ConstB_MoveControl_FMS_f_T *localC,
-  DW_MoveControl_FMS_c_T *localDW);
 extern void FMS_Unknown(FMS_Out_Bus *rty_FMS_Out, const ConstB_Unknown_FMS_T
   *localC);
+extern void FMS_MoveControl_o_Init(DW_MoveControl_FMS_l_T *localDW);
+extern void FMS_MoveControl_ie_Reset(DW_MoveControl_FMS_l_T *localDW);
+extern void FMS_MoveControl_k(real32_T rtu_FMS_In, real32_T
+  *rty_psi_rate_cmd_radPs, DW_MoveControl_FMS_l_T *localDW);
 extern void FMS_MotionState_l_Init(DW_MotionState_FMS_g_T *localDW);
 extern void FMS_MotionState_j_Reset(DW_MotionState_FMS_g_T *localDW);
 extern void FMS_MotionState_e(boolean_T rtu_motion_req, real32_T rtu_speed,

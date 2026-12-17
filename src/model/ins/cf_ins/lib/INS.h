@@ -3,9 +3,9 @@
  *
  * Code generated for Simulink model 'INS'.
  *
- * Model version                  : 1.4502
+ * Model version                  : 1.4504
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Fri Dec 11 15:33:13 2026
+ * C/C++ source code generated on : Thu Dec 17 16:37:20 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -548,6 +548,7 @@ typedef struct {
   uint8_T Integrator1_IC_LOADING;      /* '<S66>/Integrator1' */
   boolean_T Relay_Mode;                /* '<S488>/Relay' */
   boolean_T Relay_Mode_n;              /* '<S478>/Relay' */
+  boolean_T Relay_Mode_e;              /* '<S433>/Relay' */
   boolean_T Relay1_Mode;               /* '<S435>/Relay1' */
   boolean_T Relay2_Mode;               /* '<S435>/Relay2' */
   boolean_T Relay_Mode_n2;             /* '<S326>/Relay' */
@@ -2775,6 +2776,18 @@ struct Parameters_INS_T_ {
                                         */
   uint8_T Delay_InitialCondition_h;    /* Computed Parameter: Delay_InitialCondition_h
                                         * Referenced by: '<S423>/Delay'
+                                        */
+  uint8_T Relay_OnVal_h;               /* Computed Parameter: Relay_OnVal_h
+                                        * Referenced by: '<S433>/Relay'
+                                        */
+  uint8_T Relay_OffVal_e;              /* Computed Parameter: Relay_OffVal_e
+                                        * Referenced by: '<S433>/Relay'
+                                        */
+  uint8_T Relay_YOn_j;                 /* Computed Parameter: Relay_YOn_j
+                                        * Referenced by: '<S433>/Relay'
+                                        */
+  uint8_T Relay_YOff_e;                /* Computed Parameter: Relay_YOff_e
+                                        * Referenced by: '<S433>/Relay'
                                         */
   uint8_T Constant1_Value_no;          /* Computed Parameter: Constant1_Value_no
                                         * Referenced by: '<S455>/Constant1'

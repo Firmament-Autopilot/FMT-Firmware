@@ -5,7 +5,7 @@
  *
  * Model version                  : 1.1076
  * Simulink Coder version         : 9.0 (R2018b) 24-May-2018
- * C/C++ source code generated on : Fri Dec 11 18:51:47 2026
+ * C/C++ source code generated on : Thu Dec 17 16:38:01 2026
  *
  * Target selection: ert.tlc
  * Embedded hardware selection: ARM Compatible->ARM Cortex
@@ -50,7 +50,7 @@ struct_fRz5qqE5A8xo00a6ucTTsC CONTROL_PARAM = {
   0.1F,
   7.0F,
   7.0F,
-  0.523599F,
+  0.52359879F,
   0.15F,
   0.15F,
   0.3F,
@@ -67,12 +67,12 @@ struct_fRz5qqE5A8xo00a6ucTTsC CONTROL_PARAM = {
   0.2F,
   -0.2F,
   0.2F,
-  1.57079601F,
-  3.14159298F,
+  1.57079637F,
+  3.14159274F,
   0.9F,
   0.1F,
   0.5F,
-  1.0F
+  0.5F
 } ;                                    /* Variable: CONTROL_PARAM
                                         * Referenced by:
                                         *   '<S108>/hover_throttle'
