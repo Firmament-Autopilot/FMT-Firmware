@@ -32,6 +32,7 @@
 
 /* Send out pilot cmd via mavlink */
 #define FMT_OUTPUT_PILOT_CMD
+#define FMTIO_USING_DSHOT
 
 /* MLog */
 #define MLOG_BUFFER_SIZE         80 * 1024

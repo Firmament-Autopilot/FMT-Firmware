@@ -18,7 +18,7 @@
 
 #include "hal/actuator/actuator.h"
 
-#define E83_DSHOT_CHANNELS (4U)
+#define E83_DSHOT_CHANNELS (8U)
 
 rt_err_t drv_dshot_configure(const struct actuator_configure* cfg);
 rt_err_t drv_dshot_enable(void);
