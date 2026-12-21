@@ -4,6 +4,7 @@ MODULES = [
     'calibration/*.c',
     'console/*.c',
     'config/*.c',
+    'osd_msp/*.c',
     'system/*.c',
     'ipc/*.c',
     # 'syscmd/*.c',
