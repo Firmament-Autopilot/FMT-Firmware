@@ -122,3 +122,24 @@ target = "SIEON S1"
     name = "serial3"
     auto-config = true
     baudrate = 0        # 0 means auto detect baudrate
+
+# OSD (MSP DisplayPort / DJI O4 Canvas mode).
+# Pick a UART that is not used by another function (the default GNSS config
+# below uses serial3). Only one peripheral may own a serial device at a time.
+[osd]
+    enable = false                              # set true after choosing a free device
+    device = "serial3"                          # e.g. serial3 / serial5, see your wiring
+    baudrate = 115200                           # canvas mode is documented at 115200
+    refresh-hz = 12
+    rows = 20
+    cols = 53
+    heartbeat-ms = 500
+    hud = true                                  # ASCII artificial horizon + compass
+    legacy = false
+    clear-interval-s = 0
+    dma-tx = true                               # DMA TX (recommended)
+    frame-gap-us = 0
+    # Optional per-element enable/position override, e.g.:
+    # [osd.elements]
+    #     arm   = { enable = true, row = 0, col = 0 }
+    #     timer = { enable = false }
