@@ -93,6 +93,7 @@ typedef struct {
     const struct can_ops* ops;
     struct can_configure config;
     ringbuffer* rx_fifo;
+    volatile uint32_t rx_dropped; /* frames lost because rx_fifo was full */
     rt_sem_t tx_lock;
     struct rt_completion tx_cplt;
     struct rt_completion rx_cplt;

@@ -30,11 +30,13 @@ static rt_err_t hal_can_open(rt_device_t dev, rt_uint16_t oflag)
 
     can_dev = (can_dev_t)dev;
 
-    /* set open flags */
-    dev->open_flag = (oflag & RT_DEVICE_OFLAG_MASK);
+    /* set open flags. The device can be opened more than once, keep the flags
+     * of the other users (without INT_RX they would not receive any more) */
+    dev->open_flag |= (oflag & RT_DEVICE_OFLAG_MASK);
 
     if (can_dev->rx_fifo == RT_NULL) {
-        can_dev->rx_fifo = ringbuffer_create(CAN_RX_FIFO_SIZE * CAN_MSG_LEN);
+        /* one more byte: a ringbuffer filled to its size reads as empty */
+        can_dev->rx_fifo = ringbuffer_create(CAN_RX_FIFO_SIZE * CAN_MSG_LEN + 1);
         if (can_dev->rx_fifo == RT_NULL) {
             return RT_ENOMEM;
         }
@@ -173,6 +175,10 @@ static rt_err_t hal_can_control(rt_device_t dev, int cmd, void* args)
         if (can_dev->ops->control) {
             ret = can_dev->ops->control(can_dev, cmd, args);
         }
+        /* the driver only knows the frames lost in its hardware fifo */
+        if (cmd == CAN_GET_STATUS && ret == RT_EOK && args != NULL) {
+            ((struct can_status*)args)->rx_overflow += can_dev->rx_dropped;
+        }
     }
 
     return ret;
@@ -187,8 +193,13 @@ void hal_can_notify(can_device* can, int event, void* data)
 
     switch (event & 0xff) {
     case CAN_EVENT_RX_IND: {
-        /* put can message to rx fifo. if fifo is full, the new msg data will be dropped */
-        ringbuffer_put(can->rx_fifo, data, CAN_MSG_LEN);
+        /* put can message to rx fifo. if fifo is full, the new msg data will be
+         * dropped as a whole, a part of it would shift all later messages */
+        if (ringbuffer_getlen(can->rx_fifo) + CAN_MSG_LEN > CAN_RX_FIFO_SIZE * CAN_MSG_LEN) {
+            can->rx_dropped++;
+        } else {
+            ringbuffer_put(can->rx_fifo, data, CAN_MSG_LEN);
+        }
 
         rt_completion_done(&can->rx_cplt);
 
