@@ -78,6 +78,8 @@ rt_err_t hal_baro_register(baro_dev_t baro, const char* name, rt_uint32_t flag, 
         device->type = RT_Device_Class_SPIDevice;
     } else if (baro->bus_type == BARO_I2C_BUS_TYPE) {
         device->type = RT_Device_Class_I2CDevice;
+    } else if (baro->bus_type == BARO_CAN_BUS_TYPE) {
+        device->type = RT_Device_Class_CAN;
     } else {
         return RT_EINVAL;
     }

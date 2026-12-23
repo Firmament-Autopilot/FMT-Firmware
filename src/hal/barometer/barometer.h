@@ -50,6 +50,7 @@ typedef struct baro_device* baro_dev_t;
 /* baro device bus type */
 #define BARO_SPI_BUS_TYPE 1
 #define BARO_I2C_BUS_TYPE 2
+#define BARO_CAN_BUS_TYPE 3
 
 /* baro driver opeations */
 struct baro_ops {

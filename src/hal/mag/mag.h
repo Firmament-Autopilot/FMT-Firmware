@@ -26,17 +26,18 @@ extern "C" {
 #define LSM303D_MAG_DEFAULT_RANGE_GA 2
 #define LSM303D_MAG_DEFAULT_RATE     100
 
-#define LSM303D_ONE_G 9.80665f
+#define LSM303D_ONE_G                9.80665f
 
-#define MAG_RANGE_2GA  2
-#define MAG_RANGE_4GA  4
-#define MAG_RANGE_8GA  6
-#define MAG_RANGE_12GA 12
-#define MAG_RANGE_16GA 16
+#define MAG_RANGE_2GA                2
+#define MAG_RANGE_4GA                4
+#define MAG_RANGE_8GA                6
+#define MAG_RANGE_12GA               12
+#define MAG_RANGE_16GA               16
 
 /* mag device bus type */
-#define MAG_SPI_BUS_TYPE 1
-#define MAG_I2C_BUS_TYPE 2
+#define MAG_SPI_BUS_TYPE             1
+#define MAG_I2C_BUS_TYPE             2
+#define MAG_CAN_BUS_TYPE             3
 
 /* default config for mag sensor */
 #define MAG_CONFIG_DEFAULT                                  \
@@ -66,14 +67,14 @@ struct mag_ops {
      * @brief mag configuration function (optional)
      * @param dev mag device
      * @param cfg mag configuration
-    */
+     */
     rt_err_t (*mag_config)(mag_dev_t dev, const struct mag_configure* cfg);
     /**
      * @brief mag control function (optional)
      * @param dev mag device
      * @param cmd operation command
      * @param arg command argument (optional)
-    */
+     */
     rt_err_t (*mag_control)(mag_dev_t dev, int cmd, void* arg);
     /**
      * @brief mag read data function
@@ -81,7 +82,7 @@ struct mag_ops {
      * @param pos read pos, sent by upper layer. can be used to identify the data type to read, e.g, raw data or scaled data
      * @param data read data buffer. normally it's a pointer to float[3]
      * @param size read data size
-    */
+     */
     rt_size_t (*mag_read)(mag_dev_t dev, rt_off_t pos, void* data, rt_size_t size);
 };
 
