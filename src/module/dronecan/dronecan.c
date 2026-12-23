@@ -1,6 +1,7 @@
 #include "dronecan.h"
 #include "canard.h"
 #include "dronecan_drv.h"
+#include "dronecan_slcan.h"
 #include "dronecan_timesync.h"
 
 #include "module/log/mlog.h"
@@ -344,8 +345,31 @@ static void receive_frames(void)
                 break;
             }
             rx_frame.iface_id = bus;
+            dronecan_slcan_report(bus, &rx_frame);
             canardHandleRxFrame(&g_canard, &rx_frame, timestamp);
         }
+    }
+}
+
+/* frames of the SLCAN host: sent on its bus and given to this node, which
+ * does not receive what its own controller sends */
+static void send_slcan_frames(void)
+{
+    uint8_t bus = dronecan_slcan_bus();
+    CanardCANFrame frame;
+
+    if (bus >= bus_num) {
+        return;
+    }
+    while (dronecan_slcan_peek_tx(&frame)) {
+        if (dronecanTransmit(can_dev[bus], &frame) <= 0) {
+            /* tx mailboxes are busy, try again when one is free */
+            tx_waiting = true;
+            break;
+        }
+        dronecan_slcan_pop_tx();
+        frame.iface_id = bus;
+        canardHandleRxFrame(&g_canard, &frame, systime_now_us());
     }
 }
 
@@ -382,6 +406,8 @@ static void send_frames(void)
                     dronecan_timesync_frame_sent(now_us);
                 }
                 tx_head_done |= 1U << bus;
+                /* the SLCAN host sees the frames of this node too */
+                dronecan_slcan_report(bus, txf);
             }
         }
 
@@ -593,6 +619,7 @@ void dronecan_loop(uint32_t time_ms)
 
     send_frames();
     receive_frames();
+    send_slcan_frames();
     /* send the responses of the received requests in the same loop */
     send_frames();
 
