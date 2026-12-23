@@ -152,8 +152,10 @@ fmt_err_t advertise_sensor_rangefinder(uint8_t id);
 fmt_err_t register_sensor_imu(const char* gyr_dev_name, const char* acc_dev_name, uint8_t id);
 fmt_err_t register_sensor_mag(const char* dev_name, uint8_t id);
 fmt_err_t register_sensor_barometer(const char* dev_name);
+fmt_err_t register_sensor_barometer_backup(const char* dev_name);
 fmt_err_t register_sensor_airspeed(const char* dev_name);
 fmt_err_t register_sensor_gps(const char* dev_name);
+fmt_err_t register_sensor_gps_backup(const char* dev_name);
 
 #ifdef __cplusplus
 }

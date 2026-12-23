@@ -16,19 +16,33 @@
 #include <board_device.h>
 #include <firmament.h>
 #include <math.h>
+#include <string.h>
 
 #include "module/filter/butter.h"
 #include "module/math/light_matrix.h"
 #include "module/math/rotation.h"
+#include "module/mavproxy/mavlink_status.h"
 #include "module/sensor/sensor_airspeed.h"
 #include "module/sensor/sensor_baro.h"
 #include "module/sensor/sensor_gps.h"
 #include "module/sensor/sensor_hub.h"
 #include "module/sensor/sensor_imu.h"
 #include "module/sensor/sensor_mag.h"
+#include "module/sensor/sensor_select.h"
+#include "module/workqueue/workqueue_manager.h"
 
-#define MAX_IMU_DEV_NUM 2
-#define MAX_MAG_DEV_NUM 2
+#define MAX_IMU_DEV_NUM    2
+#define MAX_MAG_DEV_NUM    2
+
+/* a sensor without new data for this time is lost, a gps can be as slow as 1 Hz */
+#define MAG_TIMEOUT_MS     500
+#define BARO_TIMEOUT_MS    500
+#define GPS_TIMEOUT_MS     2500
+#define GPS_GOOD_HACC_M    5.0f
+#define GPS_GOOD_NUM_SV    8
+#define BARO_MIN_PA        10000.0f
+#define BARO_MAX_PA        120000.0f
+#define BARO_OFFSET_TAU_MS 2000
 
 MCN_DEFINE(sensor_imu0_0, sizeof(imu_data_t));
 MCN_DEFINE(sensor_imu0, sizeof(imu_data_t));
@@ -54,9 +68,25 @@ MCN_DEFINE(sensor_rangefinder, sizeof(rf_data_t));
 
 static sensor_imu_t imu_dev[MAX_IMU_DEV_NUM] = { NULL };
 static sensor_mag_t mag_dev[MAX_MAG_DEV_NUM] = { NULL };
-static sensor_baro_t baro_dev = NULL;
-static sensor_gps_t gps_dev = NULL;
+static sensor_baro_t baro_dev[SENSOR_SOURCE_NUM] = { NULL };
+static sensor_gps_t gps_dev[SENSOR_SOURCE_NUM] = { NULL };
 static sensor_airspeed_t airspeed_dev = NULL;
+
+/* primary / backup of the sensors the INS uses */
+enum {
+    SELECT_MAG = 0,
+    SELECT_BARO,
+    SELECT_GPS,
+    SELECT_NUM
+};
+
+static const char* const select_name[SELECT_NUM] = { "Compass", "Baro", "GPS" };
+
+static struct sensor_select selects[SELECT_NUM] = {
+    { .timeout_ms = MAG_TIMEOUT_MS },
+    { .timeout_ms = BARO_TIMEOUT_MS },
+    { .timeout_ms = GPS_TIMEOUT_MS },
+};
 
 static Butter3* butter3_gyr[MAX_IMU_DEV_NUM][3];
 static Butter3* butter3_acc[MAX_IMU_DEV_NUM][3];
@@ -628,8 +658,8 @@ fmt_err_t register_sensor_mag(const char* dev_name, uint8_t id)
  */
 fmt_err_t register_sensor_barometer(const char* dev_name)
 {
-    baro_dev = sensor_baro_init(dev_name);
-    if (baro_dev == NULL) {
+    baro_dev[SENSOR_PRIMARY] = sensor_baro_init(dev_name);
+    if (baro_dev[SENSOR_PRIMARY] == NULL) {
         return FMT_ERROR;
     }
 
@@ -637,19 +667,63 @@ fmt_err_t register_sensor_barometer(const char* dev_name)
 }
 
 /**
- * @brief Register gps sensor
+ * @brief Register the barometer that is used when the first one is lost
+ *
+ * @param dev_name Barometer device name
+ * @return fmt_err_t FMT_EOK for success
+ */
+fmt_err_t register_sensor_barometer_backup(const char* dev_name)
+{
+    baro_dev[SENSOR_BACKUP] = sensor_baro_init(dev_name);
+
+    return baro_dev[SENSOR_BACKUP] != NULL ? FMT_EOK : FMT_ERROR;
+}
+
+/**
+ * @brief Register gps sensor. If there is a gps already, this one is the backup
+ * @note The drivers of the serial gps call it after they configured the gps,
+ *       so a bsp can register another gps first to give it the priority
  *
  * @param dev_name GPS device name
  * @return fmt_err_t FMT_EOK for success
  */
 fmt_err_t register_sensor_gps(const char* dev_name)
 {
-    gps_dev = sensor_gps_init(dev_name);
-    if (gps_dev == NULL) {
+    fmt_err_t err;
+
+    if (gps_dev[SENSOR_PRIMARY] != NULL) {
+        return register_sensor_gps_backup(dev_name);
+    }
+
+    gps_dev[SENSOR_PRIMARY] = sensor_gps_init(dev_name);
+    if (gps_dev[SENSOR_PRIMARY] == NULL) {
         return FMT_ERROR;
     }
 
-    return advertise_sensor_gps(0);
+    err = advertise_sensor_gps(0);
+
+    return err == FMT_ENOTHANDLE ? FMT_EOK : err;
+}
+
+/**
+ * @brief Register the gps that is used when the first one is lost or has no fix
+ *
+ * @param dev_name GPS device name
+ * @return fmt_err_t FMT_EOK for success
+ */
+fmt_err_t register_sensor_gps_backup(const char* dev_name)
+{
+    fmt_err_t err;
+
+    gps_dev[SENSOR_BACKUP] = sensor_gps_init(dev_name);
+    if (gps_dev[SENSOR_BACKUP] == NULL) {
+        return FMT_ERROR;
+    }
+
+    /* the first gps can come later or never */
+    err = advertise_sensor_gps(0);
+
+    return err == FMT_ENOTHANDLE ? FMT_EOK : err;
 }
 
 fmt_err_t register_sensor_optflow(const char* dev_name)
@@ -762,86 +836,203 @@ void sensor_collect_high_freq(void)
     }
 }
 
+/* tell the ground station which source is used, in the work queue because the
+ * message can wait for the serial port */
+static void notify_work(void* parameter)
+{
+    static uint8_t notified[SELECT_NUM];
+
+    for (uint8_t i = 0; i < SELECT_NUM; i++) {
+        uint8_t used = selects[i].used;
+
+        if (used != notified[i]) {
+            notified[i] = used;
+            mavlink_send_statustext(used == SENSOR_BACKUP ? MAVLINK_STATUS_WARNING : MAVLINK_STATUS_INFO,
+                                    "%s: %s used",
+                                    select_name[i],
+                                    used == SENSOR_BACKUP ? "primary lost, backup" : "primary");
+        }
+    }
+}
+
+static struct WorkItem notify_item = {
+    .name = "sens_sel",
+    .period = 0,
+    .schedule_time = 0,
+    .run = notify_work
+};
+
+static void update_select(uint8_t id, bool backup_usable, uint32_t now)
+{
+    if (sensor_select_update(&selects[id], backup_usable, now)) {
+        WorkQueue_t wq = workqueue_find("wq:lp_work");
+
+        if (wq != NULL) {
+            workqueue_schedule_work(wq, &notify_item);
+        }
+    }
+}
+
+/* a wrong heading is worse than none, so an uncalibrated compass is no backup */
+static bool mag_backup_usable(void)
+{
+    const sensor_mag_t mag = mag_dev[SENSOR_BACKUP];
+
+    return mag != NULL && (mag->offset[0] != 0.0f || mag->offset[1] != 0.0f || mag->offset[2] != 0.0f);
+}
+
+static void collect_mag(void)
+{
+    static float last_raw[MAX_MAG_DEV_NUM][3];
+    enum Rotation board_rot = PARAM_GET_UINT8(CALIB, SENS_BOARD_ROT);
+    enum Rotation ext_rot[MAX_MAG_DEV_NUM] = { PARAM_GET_UINT8(CALIB, CAL_MAG0_ROT), PARAM_GET_UINT8(CALIB, CAL_MAG1_ROT) };
+    mag_data_t mag_data[MAX_MAG_DEV_NUM];
+    bool updated[MAX_MAG_DEV_NUM] = { false };
+    uint32_t now = systime_now_ms();
+    uint8_t used;
+
+    for (uint8_t id = 0; id < MAX_MAG_DEV_NUM; id++) {
+        mag_data_t* data = &mag_data[id];
+        float raw[3];
+
+        if (mag_dev[id] == NULL || sensor_mag_measure(mag_dev[id], raw) != FMT_EOK) {
+            continue;
+        }
+        /* there is always noise, a sensor that repeats its value is stuck */
+        if (memcmp(raw, last_raw[id], sizeof(raw)) != 0) {
+            memcpy(last_raw[id], raw, sizeof(raw));
+            sensor_select_report(&selects[SELECT_MAG], id, SENSOR_LEVEL_GOOD, now);
+        }
+
+        /* do external mag rotation or board rotation */
+        rotation(IS_EXTERNAL_DEV(mag_dev[id]->dev) ? ext_rot[id] : board_rot, &raw[0], &raw[1], &raw[2]);
+
+        data->timestamp_ms = now;
+        memcpy(data->mag_B_gauss, raw, sizeof(raw));
+        /* publish scaled mag data without calibration and filtering */
+        mcn_publish(id == 0 ? MCN_HUB(sensor_mag0_0) : MCN_HUB(sensor_mag1_0), data);
+        /* do calibration */
+        sensor_mag_correct(mag_dev[id], raw, data->mag_B_gauss);
+        updated[id] = true;
+    }
+
+    if (updated[1]) {
+        mcn_publish(MCN_HUB(sensor_mag1), &mag_data[1]);
+    }
+
+    /* the calibrated mag0 is the compass in use */
+    update_select(SELECT_MAG, mag_backup_usable(), now);
+    used = selects[SELECT_MAG].used;
+    if (updated[used]) {
+        mcn_publish(MCN_HUB(sensor_mag0), &mag_data[used]);
+    }
+}
+
+static void collect_baro(void)
+{
+    static float last_pa[SENSOR_SOURCE_NUM];
+    static float offset_pa; /* primary - backup */
+    static bool offset_valid;
+    static uint32_t offset_ms;
+    struct sensor_select* sel = &selects[SELECT_BARO];
+    baro_data_t baro_data[SENSOR_SOURCE_NUM];
+    bool updated[SENSOR_SOURCE_NUM] = { false };
+    uint32_t now = systime_now_ms();
+
+    for (uint8_t i = 0; i < SENSOR_SOURCE_NUM; i++) {
+        if (baro_dev[i] == NULL || !sensor_baro_check_ready(baro_dev[i])
+            || sensor_baro_read(baro_dev[i], &baro_data[i]) != FMT_EOK) {
+            continue;
+        }
+        updated[i] = true;
+        /* there is always noise, a sensor that repeats its value is stuck */
+        if (baro_data[i].pressure_pa != last_pa[i] && baro_data[i].pressure_pa > BARO_MIN_PA && baro_data[i].pressure_pa < BARO_MAX_PA) {
+            last_pa[i] = baro_data[i].pressure_pa;
+            sensor_select_report(sel, i, SENSOR_LEVEL_GOOD, now);
+        }
+    }
+
+    update_select(SELECT_BARO, true, now);
+
+    /* Two baros differ by some 10 Pa (meters). Learn the difference while both
+     * work, so the height does not jump when the backup takes over. While the
+     * backup is used the filter also moves it to the primary that came back,
+     * before the primary is used again. */
+    if (updated[SENSOR_BACKUP] && sensor_select_level(sel, SENSOR_PRIMARY, now) == SENSOR_LEVEL_GOOD
+        && sensor_select_level(sel, SENSOR_BACKUP, now) == SENSOR_LEVEL_GOOD) {
+        float diff = last_pa[SENSOR_PRIMARY] - last_pa[SENSOR_BACKUP];
+
+        if (!offset_valid && sel->used == SENSOR_PRIMARY) {
+            offset_pa = diff;
+        } else {
+            uint32_t dt = now - offset_ms;
+
+            dt = dt > 100 ? 100 : dt;
+            offset_pa += (diff - offset_pa) * (float)dt / (float)(BARO_OFFSET_TAU_MS + dt);
+        }
+        offset_valid = true;
+        offset_ms = now;
+    }
+
+    if (updated[sel->used]) {
+        baro_data_t* data = &baro_data[sel->used];
+
+        if (sel->used == SENSOR_BACKUP) {
+            data->pressure_pa += offset_pa;
+            /* as the baro drivers */
+            data->altitude_m = 44330.0f * (1.0f - powf(data->pressure_pa / 101325.0f, 1.0f / 5.255f));
+        }
+        /* publish barometer data */
+        mcn_publish(MCN_HUB(sensor_baro), data);
+    }
+}
+
+static void collect_gps(void)
+{
+    struct sensor_select* sel = &selects[SELECT_GPS];
+    gps_data_t gps_data[SENSOR_SOURCE_NUM];
+    bool updated[SENSOR_SOURCE_NUM] = { false };
+    uint32_t now = systime_now_ms();
+
+    for (uint8_t i = 0; i < SENSOR_SOURCE_NUM; i++) {
+        if (gps_dev[i] == NULL || !sensor_gps_check_ready(gps_dev[i]) || sensor_gps_read(gps_dev[i], &gps_data[i]) != FMT_EOK) {
+            continue;
+        }
+        updated[i] = true;
+        /* the INS takes a gps with the same condition */
+        bool good = gps_data[i].fixType >= 3 && gps_data[i].hAcc < GPS_GOOD_HACC_M && gps_data[i].numSV >= GPS_GOOD_NUM_SV;
+
+        sensor_select_report(sel, i, good ? SENSOR_LEVEL_GOOD : SENSOR_LEVEL_ALIVE, now);
+    }
+
+    update_select(SELECT_GPS, gps_dev[SENSOR_BACKUP] != NULL, now);
+
+    if (updated[sel->used]) {
+        /* publish gps data */
+        mcn_publish(MCN_HUB(sensor_gps), &gps_data[sel->used]);
+    }
+}
+
 void sensor_collect_low_freq(void)
 {
-    float temp[3];
-    enum Rotation board_rot = PARAM_GET_UINT8(CALIB, SENS_BOARD_ROT);
-    enum Rotation mag0_rot = PARAM_GET_UINT8(CALIB, CAL_MAG0_ROT);
-
     /*
      * Collect magnetometer data
      */
-    mag_data_t mag_data;
     DEFINE_TIMETAG(mag_interval, 10);
 
     if (check_timetag(TIMETAG(mag_interval))) {
-        mag_data.timestamp_ms = systime_now_ms();
-
-        /* Collect mag0 data */
-        if (mag_dev[0] != NULL) {
-            if (sensor_mag_measure(mag_dev[0], mag_data.mag_B_gauss) == FMT_EOK) {
-                if (IS_EXTERNAL_DEV(mag_dev[0]->dev)) {
-                    /* do external mag rotation */
-                    rotation(mag0_rot, &mag_data.mag_B_gauss[0], &mag_data.mag_B_gauss[1], &mag_data.mag_B_gauss[2]);
-                } else {
-                    /* do board rotation */
-                    rotation(board_rot, &mag_data.mag_B_gauss[0], &mag_data.mag_B_gauss[1], &mag_data.mag_B_gauss[2]);
-                }
-                /* publish scaled mag data without calibration and filtering */
-                mcn_publish(MCN_HUB(sensor_mag0_0), &mag_data);
-                /* do calibration */
-                sensor_mag_correct(mag_dev[0], mag_data.mag_B_gauss, temp);
-                mag_data.mag_B_gauss[0] = temp[0];
-                mag_data.mag_B_gauss[1] = temp[1];
-                mag_data.mag_B_gauss[2] = temp[2];
-                /* publish calibrated mag data */
-                mcn_publish(MCN_HUB(sensor_mag0), &mag_data);
-            }
-        }
-
-        /* Collect mag1 data */
-        if (mag_dev[1] != NULL) {
-            if (sensor_mag_measure(mag_dev[1], mag_data.mag_B_gauss) == FMT_EOK) {
-                /* do board rotation */
-                rotation(board_rot, &mag_data.mag_B_gauss[0], &mag_data.mag_B_gauss[1], &mag_data.mag_B_gauss[2]);
-                /* publish scaled mag data without calibration and filtering */
-                mcn_publish(MCN_HUB(sensor_mag1_0), &mag_data);
-                /* do calibration */
-                sensor_mag_correct(mag_dev[1], mag_data.mag_B_gauss, temp);
-                mag_data.mag_B_gauss[0] = temp[0];
-                mag_data.mag_B_gauss[1] = temp[1];
-                mag_data.mag_B_gauss[2] = temp[2];
-                /* publish calibrated mag data */
-                mcn_publish(MCN_HUB(sensor_mag1), &mag_data);
-            }
-        }
+        collect_mag();
     }
 
     /*
      * Collect barometer data
      */
-    baro_data_t baro_data;
-    if (baro_dev != NULL) {
-        if (sensor_baro_check_ready(baro_dev)) {
-            if (sensor_baro_read(baro_dev, &baro_data) == FMT_EOK) {
-                /* publish barometer data */
-                mcn_publish(MCN_HUB(sensor_baro), &baro_data);
-            }
-        }
-    }
+    collect_baro();
 
     /*
      * Collect gps data
      */
-    gps_data_t gps_data;
-    if (gps_dev != NULL) {
-        if (sensor_gps_check_ready(gps_dev)) {
-            /* read gps data */
-            sensor_gps_read(gps_dev, &gps_data);
-            /* publish gps data */
-            mcn_publish(MCN_HUB(sensor_gps), &gps_data);
-        }
-    }
+    collect_gps();
 
     /*
      * Collect airspeed data
@@ -864,3 +1055,41 @@ void sensor_collect_all(void)
     sensor_collect_high_freq();
     sensor_collect_low_freq();
 }
+
+/* shell command: the sources of each sensor and which one is used */
+static int cmd_sensor(int argc, char** argv)
+{
+    static const char* const level_name[] = { "lost", "no fix", "good" };
+    uint32_t now = systime_now_ms();
+
+    printf("sensor   priority  device      state           used\n");
+    for (uint8_t i = 0; i < SELECT_NUM; i++) {
+        for (uint8_t src = 0; src < SENSOR_SOURCE_NUM; src++) {
+            rt_device_t dev = NULL;
+            const char* state = level_name[sensor_select_level(&selects[i], src, now)];
+
+            if (i == SELECT_MAG && mag_dev[src] != NULL) {
+                dev = mag_dev[src]->dev;
+            } else if (i == SELECT_BARO && baro_dev[src] != NULL) {
+                dev = baro_dev[src]->dev;
+            } else if (i == SELECT_GPS && gps_dev[src] != NULL) {
+                dev = gps_dev[src]->dev;
+            }
+            if (dev == NULL) {
+                continue;
+            }
+            if (i == SELECT_MAG && src == SENSOR_BACKUP && !mag_backup_usable()) {
+                state = "not calibrated";
+            }
+            printf("%-8s %-9s %-11s %-15s %s\n",
+                   select_name[i],
+                   src == SENSOR_PRIMARY ? "primary" : "backup",
+                   dev->parent.name,
+                   state,
+                   selects[i].used == src ? "*" : "");
+        }
+    }
+
+    return 0;
+}
+FINSH_FUNCTION_EXPORT_ALIAS(cmd_sensor, __cmd_sensor, primary and backup sensors);
