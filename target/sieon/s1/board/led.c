@@ -16,7 +16,9 @@
 #include <firmament.h>
 
 #include "FMS.h"
+#include "driver/rgb_led/rgb_dronecan.h"
 #include "led.h"
+#include "module/config/dronecan_config.h"
 #include "module/workqueue/workqueue_manager.h"
 
 MCN_DECLARE(fms_output);
@@ -25,20 +27,36 @@ static rt_device_t pin_dev;
 static uint8_t _r;
 static uint8_t _g;
 static uint8_t _b;
+static bool _on; /* blink state, of the on-board and the DroneCAN LED */
+
+/* the DroneCAN RGB LEDs blink with the on-board LED */
+static void send_dronecan_rgb(void)
+{
+    const dronecan_config* can_cfg = dronecan_get_config();
+
+    if (can_cfg->enable && can_cfg->rgb) {
+        rgb_dronecan_set_color(_on && _r ? 255 : 0, _on && _g ? 255 : 0, _on && _b ? 255 : 0);
+    }
+}
 
 static void run_rgb_led(void* parameter)
 {
+    _on = !_on;
+
     if (_r) {
-        LED_TOGGLE(FMU_RGB_LED_RED_PIN);
+        _on ? LED_ON(FMU_RGB_LED_RED_PIN) : LED_OFF(FMU_RGB_LED_RED_PIN);
     }
 
     if (_g) {
-        LED_TOGGLE(FMU_RGB_LED_GREEN_PIN);
+        _on ? LED_ON(FMU_RGB_LED_GREEN_PIN) : LED_OFF(FMU_RGB_LED_GREEN_PIN);
     }
 
     if (_b) {
-        LED_TOGGLE(FMU_RGB_LED_BLUE_PIN);
+        _on ? LED_ON(FMU_RGB_LED_BLUE_PIN) : LED_OFF(FMU_RGB_LED_BLUE_PIN);
     }
+
+    /* sent every time, a node can start later or miss a message */
+    send_dronecan_rgb();
 }
 
 void vehicle_status_change_cb(uint8_t status)
@@ -119,6 +137,7 @@ fmt_err_t rgb_led_set_color(uint32_t color)
     LED_OFF(FMU_RGB_LED_RED_PIN);
     LED_OFF(FMU_RGB_LED_GREEN_PIN);
     LED_OFF(FMU_RGB_LED_BLUE_PIN);
+    _on = false;
 
     switch (color) {
     case RGB_LED_RED:
@@ -161,6 +180,8 @@ fmt_err_t rgb_led_set_color(uint32_t color)
         _g = 0;
         _b = 0;
     }
+
+    send_dronecan_rgb();
 
     return FMT_EOK;
 }

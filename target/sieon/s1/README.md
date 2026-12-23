@@ -158,8 +158,9 @@ DroneCAN runs on both buses (`[dronecan]` in `sysconfig.toml`, node id 10,
 dynamic node id allocation server and GlobalTimeSync master). CAN1 is
 FDCAN1 on PH13/PH14 and CAN2 is FDCAN2 on PB5/PB6, classical CAN at
 1 Mbps. Type `dronecan` in the console for the bus counters and the
-allocated nodes. Tested with an SLCAN adapter on each bus: NodeStatus,
-GetNodeInfo and the node id allocation.
+allocated nodes. DroneCAN RGB LEDs blink with the on-board LED
+(`rgb = false` turns this off). Tested with an SLCAN adapter on each bus:
+NodeStatus, GetNodeInfo and the node id allocation.
 
 The `mag`, `baro` and `gps` keys add a DroneCAN sensor as the `"primary"` or the
 `"backup"` of the on-board compass and baro and of the `[gnss]` receiver. The

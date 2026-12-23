@@ -57,6 +57,7 @@ target = "SIEON S1"\n
     time-sync = true\n
     mag = false\n
     baro = false\n
-    gps = false
+    gps = false\n
+    rgb = true
 );
 // clang-format on

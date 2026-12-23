@@ -133,3 +133,4 @@ target = "SIEON S1"
     mag = false                 # a backup compass must be calibrated
     baro = false
     gps = false
+    rgb = true                  # DroneCAN RGB LEDs show the vehicle status
