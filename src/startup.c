@@ -22,6 +22,7 @@
 #include "model/ins/ins_interface.h"
 #include "module/config/actuator_config.h"
 #include "module/config/console_config.h"
+#include "module/config/dronecan_config.h"
 #include "module/config/ethernet_config.h"
 #include "module/config/gnss_config.h"
 #include "module/config/mavproxy_config.h"
@@ -223,6 +224,8 @@ RT_WEAK fmt_err_t bsp_parse_toml_sysconfig(toml_table_t* root_tab)
                     err = actuator_toml_config(sub_tab);
                 } else if (MATCH(key, "gnss")) {
                     err = gnss_toml_config(sub_tab);
+                } else if (MATCH(key, "dronecan")) {
+                    err = dronecan_toml_config(sub_tab);
                 } else {
                     printf("unknown table: %s\n", key);
                 }
