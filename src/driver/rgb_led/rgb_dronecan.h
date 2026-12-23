@@ -16,26 +16,13 @@
 #ifndef RGB_DRONECAN_H__
 #define RGB_DRONECAN_H__
 
-#include <rtthread.h>
+#include <firmament.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#define DRONECAN_CMD_SET_COLOR  0x01
-#define DRONECAN_CMD_SET_BRIGHT 0x02
-
-enum {
-    DRONECAN_LED_RED = 0,
-    DRONECAN_LED_GREEN,
-    DRONECAN_LED_BLUE,
-    DRONECAN_LED_YELLOW,
-    DRONECAN_LED_PURPLE,
-    DRONECAN_LED_CYAN,
-    DRONECAN_LED_WHITE,
-};
-
-rt_err_t drv_rgb_dronecan_init(const char* can_dev_name);
+fmt_err_t rgb_dronecan_set_color(uint8_t red, uint8_t green, uint8_t blue);
 
 #ifdef __cplusplus
 }
