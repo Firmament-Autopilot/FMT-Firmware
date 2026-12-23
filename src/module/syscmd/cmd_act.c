@@ -81,7 +81,8 @@ static rt_size_t act_device_write(actuator_dev_t act_dev, rt_uint16_t chan_sel, 
 
             systime_msleep(10);
         }
-    } else if (act_dev->config.protocol == ACT_PROTOCOL_DSHOT) {
+    } else if (act_dev->config.protocol == ACT_PROTOCOL_DSHOT || act_dev->config.protocol == ACT_PROTOCOL_DRONECAN) {
+        /* the value has to be sent again and again */
         while (1) {
             /* type any key to exit */
             if (syscmd_has_input()) {
@@ -90,7 +91,7 @@ static rt_size_t act_device_write(actuator_dev_t act_dev, rt_uint16_t chan_sel, 
             }
 
             if (rt_device_write(&act_dev->parent, chan_sel, chan_val, size) != size) {
-                printf("dshot write failed!\n");
+                printf("actuator write failed!\n");
                 ret = 0;
                 break;
                 ;

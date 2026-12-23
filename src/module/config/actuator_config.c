@@ -138,6 +138,29 @@ static fmt_err_t actuator_parse_device(const toml_table_t* curtab, int idx)
                 TOML_DBG_E("fail to malloc memory\n");
                 err = FMT_ERROR;
             }
+        } else if (DEVICE_PROTOCOL_IS(idx, dronecan)) {
+            /* set protocol if it's not the case */
+            if (act_dev->config.protocol != ACT_PROTOCOL_DRONECAN) {
+                int protocol = ACT_PROTOCOL_DRONECAN;
+                if (rt_device_control(&act_dev->parent, ACT_CMD_SET_PROTOCOL, &protocol) != RT_EOK) {
+                    TOML_DBG_E("fail to set protocol to dronecan\n");
+                    return FMT_ERROR;
+                }
+            }
+
+            act_dronecan_drv_config dronecan_drv_default_config = {
+                .rate = act_dev->config.dronecan_config.rate
+            };
+
+            DEVICE_LIST[idx].config = rt_malloc(sizeof(act_dronecan_drv_config));
+
+            /* set default value */
+            if (DEVICE_LIST[idx].config) {
+                *(act_dronecan_drv_config*)DEVICE_LIST[idx].config = dronecan_drv_default_config;
+            } else {
+                TOML_DBG_E("fail to malloc memory\n");
+                err = FMT_ERROR;
+            }
         } else {
             TOML_DBG_E("unknown device protocol: %s\n", DEVICE_LIST[idx].protocol);
             err = FMT_ERROR;
@@ -241,6 +264,21 @@ static fmt_err_t actuator_parse_device(const toml_table_t* curtab, int idx)
                     config->telem_req = (bool)bval;
                 } else {
                     TOML_DBG_W("fail to parse telem-req value\n");
+                    continue;
+                }
+            } else {
+                TOML_DBG_W("unknown config key: %s\n", key);
+                continue;
+            }
+        } else if (DEVICE_PROTOCOL_IS(idx, dronecan)) {
+            act_dronecan_drv_config* config = (act_dronecan_drv_config*)DEVICE_LIST[idx].config;
+
+            if (MATCH(key, "rate")) {
+                int64_t ival;
+                if (toml_int_in(curtab, key, &ival) == 0) {
+                    config->rate = ival;
+                } else {
+                    TOML_DBG_W("fail to parse rate value\n");
                     continue;
                 }
             } else {
@@ -379,6 +417,9 @@ void show_actuator_config(void)
         } else if (DEVICE_PROTOCOL_IS(i, dshot)) {
             act_dshot_drv_config* config = (act_dshot_drv_config*)DEVICE_LIST[i].config;
             printf("speed:%d telem_req:%d\n", config->speed, config->telem_req);
+        } else if (DEVICE_PROTOCOL_IS(i, dronecan)) {
+            act_dronecan_drv_config* config = (act_dronecan_drv_config*)DEVICE_LIST[i].config;
+            printf("rate:%d\n", config->rate);
         }
     }
 
@@ -466,6 +507,10 @@ fmt_err_t actuator_toml_config(toml_table_t* table)
 
             act_dev->config.dshot_config.speed = config->speed;
             act_dev->config.dshot_config.telem_req = config->telem_req;
+        } else if (DEVICE_PROTOCOL_IS(i, dronecan)) {
+            act_dronecan_drv_config* config = (act_dronecan_drv_config*)DEVICE_LIST[i].config;
+
+            act_dev->config.dronecan_config.rate = config->rate;
         } else {
             continue;
         }

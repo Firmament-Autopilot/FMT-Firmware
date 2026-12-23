@@ -35,6 +35,10 @@ typedef struct {
 } act_dshot_drv_config;
 
 typedef struct {
+    uint16_t rate;
+} act_dronecan_drv_config;
+
+typedef struct {
     char* protocol;
     char* name;
     void* config;
