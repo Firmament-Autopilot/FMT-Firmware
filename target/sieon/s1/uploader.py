@@ -739,6 +739,9 @@ def main():
     parser.add_argument('--firmware', action="store", default='build/fmt_sieon-s1.bin', help="Firmware file to be uploaded")
     args = parser.parse_args()
 
+    # Store the initial port setting, the auto detection must not replace it
+    initial_port = args.port
+
     # We need to check for pyserial because the import itself doesn't
     # seem to fail, at least not on macOS.
     pyserial_installed = False
@@ -870,7 +873,9 @@ def main():
     try:
         test_once = False
         while True:
-            if sys.platform == "darwin":
+            if initial_port is not None:
+                args.port = initial_port
+            elif sys.platform == "darwin":
                 args.port = "/dev/tty.usbmodem1"
             else:
                 if os.name == 'nt':
