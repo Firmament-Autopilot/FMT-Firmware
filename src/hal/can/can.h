@@ -21,6 +21,7 @@ extern "C" {
 #define CAN_OPEN_DEVICE        1000
 #define CAN_CLOSE_DEVICE       1001
 #define CAN_SET_RX_FILTER      1002
+#define CAN_GET_STATUS         1003 /* optional, arg: struct can_status* */
 
 /* serial isr event */
 #define CAN_EVENT_RX_IND       0x01 /* Rx indication */
@@ -28,6 +29,11 @@ extern "C" {
 
 #define CAN_RES_TX_OK          0x1000
 #define CAN_RES_TX_FAIL        0x1001
+
+/* can_status.state */
+#define CAN_STATE_ACTIVE       0
+#define CAN_STATE_PASSIVE      1
+#define CAN_STATE_BUSOFF       2
 
 #define CAN_ID_STANDARD        ((uint32_t)0x00000000) /*!< Standard Id */
 #define CAN_ID_EXTENDED        ((uint32_t)0x00000001) /*!< Extended Id */
@@ -70,6 +76,16 @@ struct can_filter {
     uint32_t filter_type;
     uint32_t filter_id1;
     uint32_t filter_id2;
+};
+
+struct can_status {
+    uint8_t state;        /* CAN_STATE_xxx */
+    uint8_t tx_err_cnt;   /* transmit error counter */
+    uint8_t rx_err_cnt;   /* receive error counter */
+    uint32_t tx_frames;   /* frames sent */
+    uint32_t rx_frames;   /* frames received */
+    uint32_t rx_overflow; /* frames lost in the receive fifo */
+    uint32_t tx_timeout;  /* frames not sent in time and aborted */
 };
 
 typedef struct {
