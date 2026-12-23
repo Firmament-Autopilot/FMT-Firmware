@@ -154,6 +154,23 @@ Task Initialize:
 | CAN1 | can1   | CAN1 |
 | CAN2 | can2   | CAN2 |
 
+DroneCAN runs on both buses (`[dronecan]` in `sysconfig.toml`, node id 10,
+dynamic node id allocation server and GlobalTimeSync master). CAN1 is
+FDCAN1 on PH13/PH14 and CAN2 is FDCAN2 on PB5/PB6, classical CAN at
+1 Mbps. Type `dronecan` in the console for the bus counters and the
+allocated nodes. Tested with an SLCAN adapter on each bus: NodeStatus,
+GetNodeInfo and the node id allocation.
+
+The `mag`, `baro` and `gps` keys add a DroneCAN sensor as the `"primary"` or the
+`"backup"` of the on-board compass and baro and of the `[gnss]` receiver. The
+backup is used when the primary sends no data (compass, baro 0.5 s, GPS 2.5 s) or
+the GPS has no 3D fix with 8 satellites and an accuracy under 5 m, and the primary
+again after it worked for 10 s. A backup compass is only used when it is calibrated (`MAG1_xxx`
+parameters). Type `sensor` in the console to see which one is used.
+
+When an SLCAN adapter (also "STMicroelectronics Virtual COM Port") is
+plugged in, give the board port to the uploader: `python uploader.py --port COMx`.
+
 | PWM      | Device   | Port       |
 | -------- | -------- | ---------- |
 | MAIN OUT | main_out | M1-M12     |

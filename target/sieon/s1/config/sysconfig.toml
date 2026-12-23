@@ -122,3 +122,14 @@ target = "SIEON S1"
     name = "serial3"
     auto-config = true
     baudrate = 0        # 0 means auto detect baudrate
+
+# DroneCAN Configuration
+[dronecan]
+    device = ["can1", "can2"]   # silk CAN1 and CAN2, redundant; or one: "can1"
+    node-id = 10
+    dna-server = true           # dynamic node id allocation server
+    time-sync = true            # GlobalTimeSync master
+    # false: off, "primary": used before the on-board / [gnss] one, "backup": used when that one is lost
+    mag = false                 # a backup compass must be calibrated
+    baro = false
+    gps = false

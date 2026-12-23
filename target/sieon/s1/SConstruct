@@ -1,5 +1,6 @@
 import os
 import sys
+import build_dronecan
 import rtconfig
 
 # FMT path
@@ -16,6 +17,12 @@ except:
     exit(-1)
 
 TARGET = 'build/fmt_' + rtconfig.BOARD + '.' + rtconfig.TARGET_EXT
+
+# generate the DroneCAN DSDL C code (needs empy 3.3.4 and dronecan)
+if GetOption('clean'):
+    build_dronecan.delete_dronecan_dsdl()
+else:
+    build_dronecan.generated_dronecan_dsdl()
 
 # ===== Add option to SCons =====
 AddOption('--vehicle',

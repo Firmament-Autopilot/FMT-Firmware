@@ -6,6 +6,7 @@ TASKS = [
     'status/*.c',
     'vehicle/normal/*.c',
     'sensor/*.c',
+    'dronecan/*.c',
     # 'sim/*.c',
 ]
 

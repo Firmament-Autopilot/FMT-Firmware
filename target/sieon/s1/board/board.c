@@ -39,15 +39,22 @@
 #include "drv_usbd_cdc.h"
 #include "led.h"
 
+#include "driver/actuator/esc_dronecan.h"
 #include "driver/airspeed/ms4525.h"
+#include "driver/barometer/baro_dronecan.h"
 #include "driver/barometer/spl06.h"
+#include "driver/gps/gps_dronecan.h"
 #include "driver/imu/bmi088.h"
 #include "driver/imu/icm42688p.h"
 #include "driver/mag/bmm150.h"
+#include "driver/mag/mag_dronecan.h"
 #include "driver/mag/qmc5883l.h"
 #include "driver/mtd/gd25qxx.h"
 #include "driver/range_finder/tofsense.h"
 #include "driver/vision_flow/mtf_01.h"
+#include "module/config/dronecan_config.h"
+#include "module/dronecan/dronecan.h"
+#include "module/dronecan/dronecan_dna.h"
 #include "module/file_manager/file_manager.h"
 #include "module/mavproxy/mavproxy.h"
 #include "module/param/param.h"
@@ -361,8 +368,8 @@ void bsp_initialize(void)
     // RT_CHECK(drv_mtf_01_init("serial5"));
 
     FMT_CHECK(register_sensor_imu("gyro0", "accel0", 0));
-    FMT_CHECK(register_sensor_mag("mag0", 0));
-    FMT_CHECK(register_sensor_barometer("barometer"));
+    /* the compass and baro are registered in bsp_post_initialize(), after
+     * the [dronecan] config is read */
     FMT_CHECK(advertise_sensor_optflow(0));
     FMT_CHECK(advertise_sensor_rangefinder(0));
 
@@ -378,6 +385,9 @@ void bsp_initialize(void)
     RT_CHECK(drv_heater_init("spi4_dev3"));
 #endif
 
+    /* DroneCAN ESCs, the [actuator] config maps the outputs to it */
+    RT_CHECK(drv_esc_dronecan_init("can_esc"));
+
     /* init finsh */
     finsh_system_init();
     /* Mount finsh to console after finsh system init */
@@ -385,6 +395,73 @@ void bsp_initialize(void)
 
 #ifdef FMT_USING_UNIT_TEST
     utest_init();
+#endif
+}
+
+/*
+ * DroneCAN node on can1 / can2 (the [dronecan] table), with the sensors:
+ * - mag: the BMM150 and a DroneCAN compass, the primary one is mag0 and the
+ *   backup mag1, each with the calibration of its number;
+ * - baro: the SPL06 and a DroneCAN baro;
+ * - gps: the [gnss] receiver and a DroneCAN one. The [gnss] driver registers
+ *   itself later, as the backup if there is a primary already.
+ * The sensor hub takes the backup when the primary is lost.
+ */
+static void bsp_sensors_dronecan_init(void)
+{
+    const dronecan_config* can_cfg = dronecan_get_config();
+    bool can_mag = false, can_baro = false, can_gps = false;
+
+    if (can_cfg->enable) {
+        if (dronecan_init((const char* const*)can_cfg->device, can_cfg->device_num, can_cfg->node_id) != FMT_EOK) {
+            console_printf("dronecan init fail\n");
+        } else {
+            if (can_cfg->dna_server && dronecan_dna_server_init() != FMT_EOK) {
+                console_printf("dronecan dna server init fail\n");
+            }
+            if (can_cfg->time_sync && dronecan_timesync_init() != FMT_EOK) {
+                console_printf("dronecan time sync init fail\n");
+            }
+            can_mag = can_cfg->mag && drv_mag_dronecan_init("mag_can", EXTERNAL_DEV) == RT_EOK;
+            can_baro = can_cfg->baro && drv_baro_dronecan_init("baro_can") == RT_EOK;
+            can_gps = can_cfg->gps && drv_gps_dronecan_init("gps_can") == RT_EOK;
+            if (can_cfg->mag && !can_mag) {
+                console_printf("dronecan mag init fail\n");
+            }
+            if (can_cfg->baro && !can_baro) {
+                console_printf("dronecan baro init fail\n");
+            }
+            if (can_cfg->gps && !can_gps) {
+                console_printf("dronecan gps init fail\n");
+            }
+        }
+    }
+
+#if !defined(FMT_USING_SIH) && !defined(FMT_USING_HIL)
+    if (can_mag) {
+        FMT_CHECK(register_sensor_mag("mag_can", can_cfg->mag == DRONECAN_SENSOR_BACKUP ? 1 : 0));
+        FMT_CHECK(register_sensor_mag("mag0", can_cfg->mag == DRONECAN_SENSOR_BACKUP ? 0 : 1));
+    } else {
+        FMT_CHECK(register_sensor_mag("mag0", 0));
+    }
+
+    if (can_baro && can_cfg->baro == DRONECAN_SENSOR_PRIMARY) {
+        FMT_CHECK(register_sensor_barometer("baro_can"));
+        FMT_CHECK(register_sensor_barometer_backup("barometer"));
+    } else {
+        FMT_CHECK(register_sensor_barometer("barometer"));
+        if (can_baro) {
+            FMT_CHECK(register_sensor_barometer_backup("baro_can"));
+        }
+    }
+
+    if (can_gps) {
+        if (can_cfg->gps == DRONECAN_SENSOR_BACKUP) {
+            FMT_CHECK(register_sensor_gps_backup("gps_can"));
+        } else {
+            FMT_CHECK(register_sensor_gps("gps_can"));
+        }
+    }
 #endif
 }
 
@@ -396,7 +473,10 @@ void bsp_post_initialize(void)
         printf("Default configuration loaded.\n");
     }
 
-    /* init gnss */
+    /* DroneCAN, and the compass, baro and maybe the gps on it */
+    bsp_sensors_dronecan_init();
+
+    /* init gnss, after a DroneCAN gps that is the primary one */
     FMT_CHECK(gnss_init());
 
     /* init rc */

@@ -3,6 +3,6 @@
 LIBS = [
     # 'cm_backtrace',
     'mavlink',
-    # 'dronecan',
+    'dronecan',
     # 'micro-xrce-dds-client',
 ]

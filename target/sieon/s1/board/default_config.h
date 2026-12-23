@@ -49,6 +49,14 @@ target = "SIEON S1"\n
     protocol = "auto"\n
     channel-num = 8\n
     sample-time = 0.05\n
-    range = [1000,2000]
+    range = [1000,2000]\n
+[dronecan]\n
+    device = ["can1", "can2"]\n
+    node-id = 10\n
+    dna-server = true\n
+    time-sync = true\n
+    mag = false\n
+    baro = false\n
+    gps = false
 );
 // clang-format on
