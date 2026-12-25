@@ -17,6 +17,7 @@
 #include "debug.h"
 #include "drv_rc.h"
 #include "hal/actuator/actuator.h"
+#include "../../drivers/e83_fmtio_protocol.h"
 #include <stddef.h>
 #include <string.h>
 
@@ -27,6 +28,7 @@
 static struct IOPacket rx_pkt, tx_pkt;
 static uint8_t _recv_sync = 0;
 static rt_device_t ipc_dev;
+static rt_mutex_t tx_lock;
 static actuator_dev_t main_output;
 static bool output_open;
 static bool output_enabled;
@@ -98,8 +100,8 @@ static fmt_err_t handle_output_command(const struct IOPacket* pkt)
     bool configure = pkt->code == IO_CODE_CONFIG_DSHOT || pkt->code == IO_CODE_CONFIG_ACTUATOR;
     bool dshot = pkt->code == IO_CODE_CONFIG_DSHOT || pkt->code == IO_CODE_CTRL_DSHOT;
     int protocol = dshot ? ACT_PROTOCOL_DSHOT : ACT_PROTOCOL_PWM;
-    bool acknowledge = pkt->len == sizeof(IO_OutputRequest);
-    IO_OutputRequest request = { 0 };
+    bool acknowledge = pkt->len == sizeof(e83_output_request_t);
+    e83_output_request_t request = { 0 };
     if (!acknowledge && pkt->len != (configure ? sizeof(uint16_t) : sizeof(uint8_t))) {
         return FMT_EINVAL;
     }
@@ -125,8 +127,8 @@ static fmt_err_t handle_output_command(const struct IOPacket* pkt)
     }
 
     if (acknowledge) {
-        IO_OutputAck ack = { .sequence = request.sequence, .command = pkt->code, .result = result };
-        if (send_io_cmd(IO_CODE_OUTPUT_ACK, &ack, sizeof(ack)) != FMT_EOK) {
+        e83_output_ack_t ack = { .sequence = request.sequence, .command = pkt->code, .result = result };
+        if (send_io_cmd(E83_IO_CODE_OUTPUT_ACK, &ack, sizeof(ack)) != FMT_EOK) {
             if (!configure && request.value == 1U && result == FMT_EOK) {
                 control_output(protocol, 0U);
             }
@@ -165,7 +167,15 @@ fmt_err_t send_io_cmd(uint8_t code, void* data, uint16_t len)
 {
     fmt_err_t ret = FMT_ERROR;
 
-    if ((ipc_dev != RT_NULL) && (set_io_pkt(&tx_pkt, code, data, len) == FMT_EOK)) {
+    if (ipc_dev == RT_NULL || tx_lock == RT_NULL) {
+        return ret;
+    }
+
+    if (rt_mutex_take(tx_lock, RT_WAITING_FOREVER) != RT_EOK) {
+        return ret;
+    }
+
+    if (set_io_pkt(&tx_pkt, code, data, len) == FMT_EOK) {
         rt_size_t pkt_size = PKT_SIZE(&tx_pkt);
         rt_size_t wb = rt_device_write(ipc_dev, RT_WAITING_FOREVER, (void*)&tx_pkt, pkt_size);
 
@@ -174,6 +184,7 @@ fmt_err_t send_io_cmd(uint8_t code, void* data, uint16_t len)
         }
     }
 
+    rt_mutex_release(tx_lock);
     return ret;
 }
 
@@ -272,6 +283,19 @@ fmt_err_t handle_rx_packet(struct IOPacket* pkt)
     } break;
 
     case IO_CODE_DBG_TEXT: {
+        if (pkt->len == sizeof(e83_output_capability_request_t)) {
+            e83_output_capability_request_t request;
+            memcpy(&request, pkt->data, sizeof(request));
+            if (memcmp(request.signature, E83_IO_CAPABILITY_SIGNATURE, sizeof(request.signature)) == 0) {
+                e83_output_ack_t ack = {
+                    .sequence = request.sequence,
+                    .command = E83_IO_CAPABILITY_COMMAND,
+                    .result = FMT_EOK
+                };
+                ret = send_io_cmd(E83_IO_CODE_OUTPUT_ACK, &ack, sizeof(ack));
+                break;
+            }
+        }
         char recv_str[IO_BUFFER_SIZE];
         size_t copy_len = pkt->len;
 
@@ -327,6 +351,11 @@ fmt_err_t interface_init(void)
 
     if (rt_device_open(ipc_dev, RT_DEVICE_OFLAG_RDWR) != RT_EOK) {
         return FMT_ERROR;
+    }
+
+    tx_lock = rt_mutex_create("io_pkt", RT_IPC_FLAG_FIFO);
+    if (tx_lock == RT_NULL) {
+        return FMT_ENOMEM;
     }
 
     return FMT_EOK;

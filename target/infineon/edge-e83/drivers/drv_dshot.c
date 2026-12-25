@@ -33,7 +33,7 @@
 #define DSHOT_QUEUE_TIMEOUT_US (2000U)
 
 /* PERI0 group 1 has no spare dividers. Reuse the generated /1 clock without
- * changing it; the other PWM outputs keep their original 16.5-bit divider. */
+ * changing it. PWM uses the same clock with a local counter prescaler. */
 #define DSHOT_CLOCK_TYPE       CY_SYSCLK_DIV_8_BIT
 #define DSHOT_CLOCK_DIVIDER    CYBSP_USB_OS_TIMER_CLK_DIV_NUM
 

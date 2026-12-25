@@ -66,11 +66,13 @@ target = "Edge-E83"
     range = [1800,2000]
 
 # Actuator Configuration
+# main_out = M1-M8 (M33); aux_out = A1-A8 (M55).
 [actuator]
     [[actuator.devices]]
-    protocol = "pwm"
+    protocol = "dshot"
     name = "main_out"
-    freq = 400                  # pwm frequency in Hz
+    speed = 600
+    telem-req = false
 
     [[actuator.devices]]
     protocol = "pwm"
@@ -79,7 +81,7 @@ target = "Edge-E83"
 
     [[actuator.mappings]]
     from = "control_out"
-    to = "aux_out"
+    to = "main_out"
     chan-map = [[1,2,3,4],[1,2,3,4]]
 
 # GNSS Configuration

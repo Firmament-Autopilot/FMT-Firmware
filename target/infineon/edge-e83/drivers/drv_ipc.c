@@ -23,6 +23,7 @@
 #include "drv_ipc.h"
 
 #define EDGE_IPC_RX_QUEUE_SIZE   (128U)
+#define EDGE_IPC_BUSY_RETRIES    (160U)
 /* SysTick_Config uses the lowest priority. Serialize RX wakeups with the
  * tick handler so it cannot overwrite a resumed thread's state on yield. */
 #define EDGE_IPC_RX_PRIORITY     ((1UL << __NVIC_PRIO_BITS) - 1UL)
@@ -345,8 +346,6 @@ static rt_size_t edge_ipc_dev_write(rt_device_t rt_dev, rt_off_t pos, const void
     rt_size_t write_cnt = 0;
     cy_en_ipc_pipe_status_t status;
 
-    (void)pos;
-
     if (buffer == RT_NULL || size == 0) {
         return 0;
     }
@@ -378,7 +377,14 @@ static rt_size_t edge_ipc_dev_write(rt_device_t rt_dev, rt_off_t pos, const void
                                          (void*)tx,
                                          0UL);
 
-        if (status == CY_IPC_PIPE_ERROR_SEND_BUSY) {
+        /* An eight-channel FMTIO packet spans two IPC messages. Give the
+         * receiver time to release the first mailbox without sleeping a tick
+         * in the flight loop. Stop promptly if the peer stays unavailable. */
+        for (unsigned i = 0; status == CY_IPC_PIPE_ERROR_SEND_BUSY && i < EDGE_IPC_BUSY_RETRIES; i++) {
+            Cy_SysLib_DelayUs(1U);
+            status = Cy_IPC_Pipe_SendMessage(dev->peer_ep_addr, dev->local_ep_addr, (void*)tx, 0UL);
+        }
+        if (status == CY_IPC_PIPE_ERROR_SEND_BUSY && pos != RT_WAITING_NO) {
             uint32_t retry = 0;
             const uint32_t max_retry = 1000;
 

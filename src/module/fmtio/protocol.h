@@ -23,10 +23,10 @@
 extern "C" {
 #endif
 
-#define IO_BUFFER_SIZE          256
+#define IO_BUFFER_SIZE 256
 
-#define IO_PKT_HEAD             0xFA5C
-#define IO_REBOOT_MAGIC         0x315C
+#define IO_PKT_HEAD     0xFA5C
+#define IO_REBOOT_MAGIC 0x315C
 
 #define IO_CODE_SYNC            0x00
 #define IO_CODE_REBOOT          0x01
@@ -36,12 +36,6 @@ extern "C" {
 #define IO_CODE_CONFIG_RC       0x06
 #define IO_CODE_RC_DATA         0x07
 #define IO_CODE_DBG_TEXT        0x08
-#define IO_CODE_CONFIG_DSHOT    0x09
-#define IO_CODE_CTRL_DSHOT      0x0A
-#define IO_CODE_W_DSHOT         0x0B
-#ifdef FMTIO_USING_DSHOT
-    #define IO_CODE_OUTPUT_ACK 0x0C
-#endif
 
 #define PKT_SIZE(_pkt) (sizeof(struct IOPacket) - IO_BUFFER_SIZE + (_pkt)->len)
 
@@ -67,21 +61,6 @@ typedef enum {
 typedef struct {
     uint16_t pwm_freq; // pwm output frequency
 } IO_ActuatorConfig;
-
-#ifdef FMTIO_USING_DSHOT
-/* E83 config/control requests carry a sequence number. Older senders use
- * the original one-byte control or two-byte configuration payload. */
-typedef struct {
-    uint16_t value;
-    uint16_t sequence;
-} IO_OutputRequest;
-
-typedef struct {
-    uint16_t sequence;
-    uint8_t command;
-    uint8_t result;
-} IO_OutputAck;
-#endif
 
 /* fmtio rc configuration */
 typedef struct {
