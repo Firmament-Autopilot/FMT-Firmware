@@ -22,14 +22,17 @@
 
 #include "drv_ipc.h"
 
-#define EDGE_IPC_RX_QUEUE_SIZE (128U)
+#define EDGE_IPC_RX_QUEUE_SIZE   (128U)
+#define EDGE_IPC_BUSY_RETRIES    (160U)
+/* SysTick_Config uses the lowest priority. Serialize RX wakeups with the
+ * tick handler so it cannot overwrite a resumed thread's state on yield. */
+#define EDGE_IPC_RX_PRIORITY     ((1UL << __NVIC_PRIO_BITS) - 1UL)
 
-#define CY_IPC0_CHAN_CYPIPE_EP1       (5UL)
-#define CY_IPC0_INTR_CYPIPE_EP1       (3UL)
-#define CY_IPC0_CHAN_CYPIPE_EP2       (14UL)
-#define CY_IPC0_INTR_CYPIPE_EP2       (6UL)
-#define CY_IPC0_CYPIPE_INTR_MASK      (CY_IPC_CH_MASK(CY_IPC0_CHAN_CYPIPE_EP1) | \
-                                        CY_IPC_CH_MASK(CY_IPC0_CHAN_CYPIPE_EP2))
+#define CY_IPC0_CHAN_CYPIPE_EP1  (5UL)
+#define CY_IPC0_INTR_CYPIPE_EP1  (3UL)
+#define CY_IPC0_CHAN_CYPIPE_EP2  (14UL)
+#define CY_IPC0_INTR_CYPIPE_EP2  (6UL)
+#define CY_IPC0_CYPIPE_INTR_MASK (CY_IPC_CH_MASK(CY_IPC0_CHAN_CYPIPE_EP1) | CY_IPC_CH_MASK(CY_IPC0_CHAN_CYPIPE_EP2))
 
 #if defined(COMPONENT_CM33) || ((__CORTEX_M) == 33U)
     #define EDGE_IPC0_LOCAL_EP_ADDR   (1UL)
@@ -51,7 +54,7 @@
     #define EDGE_IPC0_TX_INTR_MASK    CY_IPC_INTR_MASK(CY_IPC0_INTR_CYPIPE_EP2)
     #define EDGE_IPC0_LOCAL_CHAN      CY_IPC0_CHAN_CYPIPE_EP2
     #define EDGE_IPC0_LOCAL_INTR      CY_IPC0_INTR_CYPIPE_EP2
-    #define EDGE_IPC0_LOCAL_PRIOR     (1UL)
+    #define EDGE_IPC0_LOCAL_PRIOR     EDGE_IPC_RX_PRIORITY
     #define EDGE_IPC0_LOCAL_MUX       (CY_IPC0_INTR_MUX(CY_IPC0_INTR_CYPIPE_EP2))
     #define EDGE_IPC0_PEER_CHAN       CY_IPC0_CHAN_CYPIPE_EP1
     #define EDGE_IPC0_PEER_INTR       CY_IPC0_INTR_CYPIPE_EP1
@@ -61,13 +64,11 @@
     #error "Unsupported core for edge_ipc0"
 #endif
 
-
-#define CY_IPC1_CHAN_CYPIPE_EP3       (6UL)
-#define CY_IPC1_INTR_CYPIPE_EP3       (4UL)
-#define CY_IPC1_CHAN_CYPIPE_EP4       (15UL)
-#define CY_IPC1_INTR_CYPIPE_EP4       (7UL)
-#define CY_IPC1_CYPIPE_INTR_MASK      (CY_IPC_CH_MASK(CY_IPC1_CHAN_CYPIPE_EP3) | \
-                                        CY_IPC_CH_MASK(CY_IPC1_CHAN_CYPIPE_EP4))
+#define CY_IPC1_CHAN_CYPIPE_EP3  (6UL)
+#define CY_IPC1_INTR_CYPIPE_EP3  (4UL)
+#define CY_IPC1_CHAN_CYPIPE_EP4  (15UL)
+#define CY_IPC1_INTR_CYPIPE_EP4  (7UL)
+#define CY_IPC1_CYPIPE_INTR_MASK (CY_IPC_CH_MASK(CY_IPC1_CHAN_CYPIPE_EP3) | CY_IPC_CH_MASK(CY_IPC1_CHAN_CYPIPE_EP4))
 
 #if defined(COMPONENT_CM33) || ((__CORTEX_M) == 33U)
     #define EDGE_IPC1_LOCAL_EP_ADDR   (3UL)
@@ -76,7 +77,7 @@
     #define EDGE_IPC1_TX_INTR_MASK    CY_IPC_INTR_MASK(CY_IPC1_INTR_CYPIPE_EP3)
     #define EDGE_IPC1_LOCAL_CHAN      CY_IPC1_CHAN_CYPIPE_EP3
     #define EDGE_IPC1_LOCAL_INTR      CY_IPC1_INTR_CYPIPE_EP3
-    #define EDGE_IPC1_LOCAL_PRIOR     (1UL)
+    #define EDGE_IPC1_LOCAL_PRIOR     EDGE_IPC_RX_PRIORITY
     #define EDGE_IPC1_LOCAL_MUX       (CY_IPC0_INTR_MUX(CY_IPC1_INTR_CYPIPE_EP3))
     #define EDGE_IPC1_PEER_CHAN       CY_IPC1_CHAN_CYPIPE_EP4
     #define EDGE_IPC1_PEER_INTR       CY_IPC1_INTR_CYPIPE_EP4
@@ -108,7 +109,7 @@ struct edge_ipc_device {
     uint32_t local_ep_addr;
     uint32_t peer_ep_addr;
     uint32_t tx_intr_mask;
-    uint8_t  pipe_index;
+    uint8_t pipe_index;
 
     /* 接收缓冲 */
     rt_uint8_t rx_buffer[EDGE_IPC_RX_QUEUE_SIZE * sizeof(edge_rc_frame_t)];
@@ -127,7 +128,9 @@ CY_SECTION_SHAREDMEM static edge_rc_frame_t g_edge_ipc_tx_pool[2][EDGE_IPC_FRAME
 
 static void edge_ipc0_pipe_isr(void)
 {
+    rt_interrupt_enter();
     Cy_IPC_Pipe_ExecuteCallback(EDGE_IPC0_LOCAL_EP_ADDR);
+    rt_interrupt_leave();
 }
 
 static void edge_ipc0_rx_callback(uint32_t* msg_data)
@@ -153,7 +156,9 @@ static void edge_ipc0_rx_callback(uint32_t* msg_data)
 
 static void edge_ipc1_pipe_isr(void)
 {
+    rt_interrupt_enter();
     Cy_IPC_Pipe_ExecuteCallback(EDGE_IPC1_LOCAL_EP_ADDR);
+    rt_interrupt_leave();
 }
 
 static void edge_ipc1_rx_callback(uint32_t* msg_data)
@@ -221,8 +226,8 @@ static cy_stc_ipc_pipe_config_t ipc1_config = {
  * 硬件初始化
  ******************************************************************************/
 static rt_err_t edge_ipc_hw_init(struct edge_ipc_device* dev,
-                                  uint8_t pipe_idx,
-                                  cy_stc_ipc_pipe_config_t* config)
+                                 uint8_t pipe_idx,
+                                 cy_stc_ipc_pipe_config_t* config)
 {
     cy_en_ipc_pipe_status_t status;
 
@@ -236,14 +241,14 @@ static rt_err_t edge_ipc_hw_init(struct edge_ipc_device* dev,
     dev->tx_pool_idx = 0;
 
     switch (pipe_idx) {
-        case 0:
-            dev->tx_intr_mask = EDGE_IPC0_TX_INTR_MASK;
-            break;
-        case 1:
-            dev->tx_intr_mask = EDGE_IPC1_TX_INTR_MASK;
-            break;
-        default:
-            return -RT_ERROR;
+    case 0:
+        dev->tx_intr_mask = EDGE_IPC0_TX_INTR_MASK;
+        break;
+    case 1:
+        dev->tx_intr_mask = EDGE_IPC1_TX_INTR_MASK;
+        break;
+    default:
+        return -RT_ERROR;
     }
 
     config->endpointsCallbacksArray = dev->cb_array;
@@ -260,16 +265,16 @@ static rt_err_t edge_ipc_hw_init(struct edge_ipc_device* dev,
         uint32_t client_id;
 
         switch (pipe_idx) {
-            case 0:
-                rx_cb = edge_ipc0_rx_callback;
-                client_id = EDGE_IPC0_LOCAL_CLIENT_ID;
-                break;
-            case 1:
-                rx_cb = edge_ipc1_rx_callback;
-                client_id = EDGE_IPC1_LOCAL_CLIENT_ID;
-                break;
-            default:
-                return -RT_ERROR;
+        case 0:
+            rx_cb = edge_ipc0_rx_callback;
+            client_id = EDGE_IPC0_LOCAL_CLIENT_ID;
+            break;
+        case 1:
+            rx_cb = edge_ipc1_rx_callback;
+            client_id = EDGE_IPC1_LOCAL_CLIENT_ID;
+            break;
+        default:
+            return -RT_ERROR;
         }
 
         status = Cy_IPC_Pipe_RegisterCallback(dev->local_ep_addr, rx_cb, client_id);
@@ -290,12 +295,12 @@ static rt_err_t edge_ipc_dev_init(rt_device_t rt_dev)
         return RT_EOK;
 
     switch (dev->pipe_index) {
-        case 0:
-            return edge_ipc_hw_init(dev, 0, &ipc0_config);
-        case 1:
-            return edge_ipc_hw_init(dev, 1, &ipc1_config);
-        default:
-            return -RT_ERROR;
+    case 0:
+        return edge_ipc_hw_init(dev, 0, &ipc0_config);
+    case 1:
+        return edge_ipc_hw_init(dev, 1, &ipc1_config);
+    default:
+        return -RT_ERROR;
     }
 }
 
@@ -341,8 +346,6 @@ static rt_size_t edge_ipc_dev_write(rt_device_t rt_dev, rt_off_t pos, const void
     rt_size_t write_cnt = 0;
     cy_en_ipc_pipe_status_t status;
 
-    (void)pos;
-
     if (buffer == RT_NULL || size == 0) {
         return 0;
     }
@@ -353,7 +356,6 @@ static rt_size_t edge_ipc_dev_write(rt_device_t rt_dev, rt_off_t pos, const void
 
         *tx = frame[write_cnt];
 
-        
         if (write_cnt > 0) {
             rt_thread_mdelay(1);
         }
@@ -375,7 +377,14 @@ static rt_size_t edge_ipc_dev_write(rt_device_t rt_dev, rt_off_t pos, const void
                                          (void*)tx,
                                          0UL);
 
-        if (status == CY_IPC_PIPE_ERROR_SEND_BUSY) {
+        /* An eight-channel FMTIO packet spans two IPC messages. Give the
+         * receiver time to release the first mailbox without sleeping a tick
+         * in the flight loop. Stop promptly if the peer stays unavailable. */
+        for (unsigned i = 0; status == CY_IPC_PIPE_ERROR_SEND_BUSY && i < EDGE_IPC_BUSY_RETRIES; i++) {
+            Cy_SysLib_DelayUs(1U);
+            status = Cy_IPC_Pipe_SendMessage(dev->peer_ep_addr, dev->local_ep_addr, (void*)tx, 0UL);
+        }
+        if (status == CY_IPC_PIPE_ERROR_SEND_BUSY && pos != RT_WAITING_NO) {
             uint32_t retry = 0;
             const uint32_t max_retry = 1000;
 
@@ -385,9 +394,9 @@ static rt_size_t edge_ipc_dev_write(rt_device_t rt_dev, rt_off_t pos, const void
                 rt_thread_delay(delay_ms);
 
                 status = Cy_IPC_Pipe_SendMessage(dev->peer_ep_addr,
-                                                dev->local_ep_addr,
-                                                (void*)tx,
-                                                0UL);
+                                                 dev->local_ep_addr,
+                                                 (void*)tx,
+                                                 0UL);
 
                 if (status == CY_IPC_PIPE_SUCCESS) {
                     break;

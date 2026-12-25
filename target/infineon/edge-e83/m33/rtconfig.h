@@ -34,16 +34,16 @@
  *============================================================================*/
 
 /* RT_NAME_MAX */
-#define RT_NAME_MAX              20
+#define RT_NAME_MAX            20
 
 /* RT_ALIGN_SIZE */
-#define RT_ALIGN_SIZE            4
+#define RT_ALIGN_SIZE          4
 
 /* PRIORITY_MAX */
-#define RT_THREAD_PRIORITY_MAX   32
+#define RT_THREAD_PRIORITY_MAX 32
 
 /* Tick per Second */
-#define RT_TICK_PER_SECOND       1000
+#define RT_TICK_PER_SECOND     1000
 
 /*============================================================================
  * RT-Thread Debug
@@ -53,14 +53,14 @@
 #define RT_USING_HOOK
 
 /* Idle thread stack size */
-#define IDLE_THREAD_STACK_SIZE   1024
+#define IDLE_THREAD_STACK_SIZE 1024
 
 /*============================================================================
  * RT-Thread Timer
  *============================================================================*/
 #define RT_USING_TIMER_SOFT
-#define RT_TIMER_THREAD_PRIO     5
-#define RT_TIMER_THREAD_STACK_SIZE    1024
+#define RT_TIMER_THREAD_PRIO       5
+#define RT_TIMER_THREAD_STACK_SIZE 1024
 
 /*============================================================================
  * RT-Thread IPC
@@ -84,21 +84,21 @@
 #define RT_USING_DEVICE
 #define RT_USING_DEVICE_IPC
 #define RT_USING_SYSTEM_WORKQUEUE
-#define RT_SYSTEM_WORKQUEUE_STACKSIZE    2048
-#define RT_SYSTEM_WORKQUEUE_PRIORITY     23
+#define RT_SYSTEM_WORKQUEUE_STACKSIZE 2048
+#define RT_SYSTEM_WORKQUEUE_PRIORITY  23
 
 /*============================================================================
  * RT-Thread Console
  *============================================================================*/
 #define RT_USING_CONSOLE
-#define RT_CONSOLEBUF_SIZE      256
+#define RT_CONSOLEBUF_SIZE 256
 
 /*============================================================================
  * RT-Thread FINSH (Shell)
  *============================================================================*/
 #define RT_USING_FINSH
 #define FINSH_USING_HISTORY
-#define FINSH_HISTORY_LINES      5
+#define FINSH_HISTORY_LINES 5
 #define FINSH_USING_SYMTAB
 #define FINSH_USING_DESCRIPTION
 #define FINSH_THREAD_PRIORITY   20
@@ -106,7 +106,7 @@
 #define FINSH_CMD_SIZE          80
 #define FINSH_USING_MSH
 #define FINSH_USING_MSH_DEFAULT
-#define FINSH_ARG_MAX           20
+#define FINSH_ARG_MAX 20
 
 /*============================================================================
  * RT-Thread Components
@@ -114,8 +114,8 @@
 
 /* Device Drivers */
 #define RT_USING_DEVICE_IPC
-#define RT_PIPE_BUFSZ           512
-#define RT_SERIAL_RB_BUFSZ      128
+#define RT_PIPE_BUFSZ      512
+#define RT_SERIAL_RB_BUFSZ 128
 #define RT_USING_MTD_NOR
 #define FMT_USING_MAVLINK_V2
 
@@ -134,6 +134,7 @@
 #define BSP_USING_UART
 // #define BSP_USING_UART2
 #define BSP_USING_PWM
+#define BSP_USING_DSHOT
 #define BSP_USING_ADC
 #define BSP_USING_ADC0
 #define BSP_USING_IPC

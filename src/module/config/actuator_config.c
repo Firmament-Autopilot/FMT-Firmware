@@ -453,7 +453,7 @@ fmt_err_t actuator_toml_config(toml_table_t* table)
         }
     }
 
-    /* open actuator devices */
+    /* A failed remote output must not prevent local outputs from opening. */
     for (i = 0; i < DEVICE_NUM; i++) {
         actuator_dev_t act_dev = (actuator_dev_t)rt_device_find(DEVICE_LIST[i].name);
 
@@ -471,9 +471,9 @@ fmt_err_t actuator_toml_config(toml_table_t* table)
         }
 
         if (rt_device_open(&act_dev->parent, RT_DEVICE_OFLAG_RDWR) != RT_EOK) {
-            return FMT_ERROR;
+            err = FMT_ERROR;
         }
     }
 
-    return FMT_EOK;
+    return err;
 }

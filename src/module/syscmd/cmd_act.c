@@ -56,7 +56,10 @@ static void show_get_usage(void)
 static rt_size_t act_device_write(actuator_dev_t act_dev, rt_uint16_t chan_sel, const rt_uint16_t* chan_val, rt_size_t size)
 {
     rt_size_t ret = size;
-    uint16_t chan_old_val[ACT_CHAN_NUM];
+    uint16_t restore[ACT_CHAN_NUM];
+    for (rt_size_t i = 0; i < size; i++) {
+        restore[i] = act_dev->range[0];
+    }
 
     syscmd_flush();
 
@@ -66,20 +69,18 @@ static rt_size_t act_device_write(actuator_dev_t act_dev, rt_uint16_t chan_sel, 
     printf("Press any key to stop...\n");
 
     if (act_dev->config.protocol == ACT_PROTOCOL_PWM) {
-        /* save old value */
-        rt_device_read(&act_dev->parent, chan_sel, chan_old_val, size);
+        /* FMTIO has no readback. Fall back to the minimum on those outputs. */
+        rt_device_read(&act_dev->parent, chan_sel, restore, size);
         /* write new value */
         ret = rt_device_write(&act_dev->parent, chan_sel, chan_val, size);
-        while (1) {
-            /* type any key to exit */
-            if (syscmd_has_input()) {
-                syscmd_flush();
-                /* resume old value */
-                rt_device_write(&act_dev->parent, chan_sel, chan_old_val, size);
-                break;
+        if (ret == size) {
+            while (!syscmd_has_input()) {
+                systime_msleep(10);
             }
-
-            systime_msleep(10);
+            syscmd_flush();
+        }
+        if (rt_device_write(&act_dev->parent, chan_sel, restore, size) != size) {
+            ret = 0;
         }
     } else if (act_dev->config.protocol == ACT_PROTOCOL_DSHOT) {
         while (1) {
@@ -90,12 +91,17 @@ static rt_size_t act_device_write(actuator_dev_t act_dev, rt_uint16_t chan_sel, 
             }
 
             if (rt_device_write(&act_dev->parent, chan_sel, chan_val, size) != size) {
-                printf("dshot write failed!\n");
                 ret = 0;
                 break;
-                ;
             }
 
+            systime_msleep(10);
+        }
+        /* Unmapped channels receive no further frames when control resumes. */
+        for (unsigned i = 0; i < 3U; i++) {
+            if (rt_device_write(&act_dev->parent, chan_sel, restore, size) != size) {
+                ret = 0;
+            }
             systime_msleep(10);
         }
     } else {
@@ -144,7 +150,6 @@ static int set(int argc, struct optparse options)
             return EXIT_SUCCESS;
         case 'a':
             all = 1;
-            chan_sel = 0xFFFF;
             break;
         case 'd':
             dev = (actuator_dev_t)rt_device_find(options.optarg);
@@ -162,7 +167,11 @@ static int set(int argc, struct optparse options)
         }
     }
 
-    if (dev == NULL || chan_sel == 0) {
+    if (all && dev != NULL) {
+        /* The write size is the number of physical channels in this mask. */
+        chan_sel = dev->chan_mask;
+    }
+    if (dev == NULL || chan_sel == 0 || (chan_sel & ~dev->chan_mask)) {
         show_set_usage();
         return EXIT_FAILURE;
     }
@@ -190,15 +199,13 @@ static int set(int argc, struct optparse options)
         }
         val = atoi(arg);
 
-        for (int i = 0; i < 16; i++) {
-            if (val < dev->range[0] || val > dev->range[1]) {
-                printf("Invalid value! The allowed range is [%d, %d]\n", dev->range[0], dev->range[1]);
-                return EXIT_FAILURE;
-            }
+        if (val < dev->range[0] || val > dev->range[1]) {
+            printf("Invalid value! The allowed range is [%d, %d]\n", dev->range[0], dev->range[1]);
+            return EXIT_FAILURE;
+        }
+        for (int i = 0; i < chan_num; i++) {
             chan_val[i] = val;
         }
-
-        act_device_write(dev, chan_sel, chan_val, 16);
     } else {
         uint8_t index = 0;
         for (int i = 0; i < 16; i++) {
@@ -216,10 +223,12 @@ static int set(int argc, struct optparse options)
                 chan_val[index++] = val;
             }
         }
-
-        act_device_write(dev, chan_sel, chan_val, index);
     }
 
+    if (act_device_write(dev, chan_sel, chan_val, chan_num) != (rt_size_t)chan_num) {
+        printf("Actuator channel write failed!\n");
+        return EXIT_FAILURE;
+    }
     return EXIT_SUCCESS;
 }
 
