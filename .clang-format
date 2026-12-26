@@ -48,4 +48,46 @@ PointerAlignment: Left
 UseTab: Never
 ColumnLimit: 0
 
+---
+# The same style for headers that clang-format takes for Objective-C, e.g.
+# a default_config.h with a toml array ("[1000,2000]"); without a section
+# for the language "clang-format --Werror" fails on them.
+Language:        ObjC
+BasedOnStyle:  WebKit
+
+IndentWidth: 4
+ContinuationIndentWidth: 4
+AlignAfterOpenBracket: Align
+AlignConsecutiveMacros:
+  Enabled: true
+  AcrossEmptyLines: true
+  AcrossComments: true
+
+AlignTrailingComments: true
+BinPackArguments: false
+BinPackParameters: true
+AlignConsecutiveDeclarations: false
+AlignConsecutiveAssignments: false
+
+BraceWrapping:
+  AfterClass:      true
+  AfterControlStatement: false
+  AfterEnum:       true
+  AfterFunction:   true
+  AfterNamespace:  true
+  AfterObjCDeclaration: false
+  AfterStruct:     true
+  AfterUnion:      true
+  BeforeCatch:     true
+  BeforeElse:      true
+  IndentBraces:    false
+
+IncludeBlocks: Preserve
+IndentPPDirectives: BeforeHash
+
+MaxEmptyLinesToKeep: 1
+PointerAlignment: Left
+UseTab: Never
+ColumnLimit: 0
+
 ...

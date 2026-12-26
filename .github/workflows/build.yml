@@ -32,9 +32,8 @@ jobs:
           sudo apt-get -qq update
           sudo apt-get -qq install scons
           scons --version
-          # pip install empy
-          # pip install pexpect
-          # pip install dronecan
+          # used to generate the DroneCAN DSDL code
+          pip install --break-system-packages empy==3.3.4 pexpect dronecan
           
       - name: Install Arm ToolChains
         shell: bash

@@ -84,5 +84,6 @@ static param_t __param_list[] = {
     /* Board Rotation */
     PARAM_UINT8(SENS_BOARD_ROT, ROTATION_NONE),
     PARAM_UINT8(CAL_MAG0_ROT, ROTATION_NONE),
+    PARAM_UINT8(CAL_MAG1_ROT, ROTATION_NONE),
 };
 PARAM_GROUP_DEFINE(CALIB, __param_list);

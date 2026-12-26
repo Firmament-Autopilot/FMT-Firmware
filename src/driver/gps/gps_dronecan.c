@@ -1,192 +1,239 @@
+/******************************************************************************
+ * Copyright 2026 The Firmament Authors. All Rights Reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *****************************************************************************/
+
+/*
+ * DroneCAN GNSS receiver: uavcan.equipment.gnss.Fix2 (position, velocity,
+ * accuracy) and uavcan.equipment.gnss.Auxiliary (DOP).
+ *
+ * The device is registered at once, so a receiver can be plugged in later.
+ * The first node that sends a Fix2 is used; if it is silent for
+ * DRONECAN_NODE_OFFLINE_TIMEOUT_MS another one can take over. The Auxiliary
+ * is only taken from the same node. A fix is read once, so the sensor hub
+ * publishes at the rate of the receiver.
+ */
+
+#include <firmament.h>
 
 #include "driver/gps/gps_dronecan.h"
-#include "module/sensor/sensor_hub.h"
+#include "hal/gps/gps.h"
+#include "module/dronecan/dronecan.h"
+#include "uavcan.equipment.gnss.Auxiliary.h"
+#include "uavcan.equipment.gnss.Fix2.h"
 
-#define CONFIGURE_RETRY_MAX 100
+/* gps_report_t.fix_type, as the u-blox driver */
+#define FIX_TYPE_NONE      0
+#define FIX_TYPE_2D        2
+#define FIX_TYPE_3D        3
+#define FIX_TYPE_RTK_FLOAT 5
+#define FIX_TYPE_RTK_FIXED 6
 
-#define M_PI       (3.141592653589793)
-#define RAD_TO_DEG (180.0f / M_PI)
-#define DEG_TO_RAD (M_PI / 180.0f)
+/* reported (m, m/s) when the node does not know its accuracy. 0 would be a
+ * perfect one for the INS, which weights the GPS with it */
+#define SIGMA_UNKNOWN      100.0f
 
-// degrees -> radians
-static float radians(float deg)
+static struct {
+    gps_report_t report;
+    bool fresh;
+    bool locked;
+    uint8_t node_id;
+    uint32_t last_ms;
+} gps_state;
+
+static uint8_t fix_type(const struct uavcan_equipment_gnss_Fix2* msg)
 {
-    return deg * DEG_TO_RAD;
-}
-
-// radians -> degrees
-static float degrees(float rad)
-{
-    return rad * RAD_TO_DEG;
-}
-
-static rt_device_t dronecan_device;
-static gps_report_t gps_report;
-static struct gps_device gps_device;
-
-static bool dronecan_got_posllh, dronecan_got_velned;
-
-static float wrap_360(const float angle)
-{
-    float res = fmodf(angle, 360.0f);
-    if (res < 0) {
-        res += 360.0f;
+    switch (msg->status) {
+    case UAVCAN_EQUIPMENT_GNSS_FIX2_STATUS_3D_FIX:
+        if (msg->mode == UAVCAN_EQUIPMENT_GNSS_FIX2_MODE_RTK) {
+            return msg->sub_mode == UAVCAN_EQUIPMENT_GNSS_FIX2_SUB_MODE_RTK_FIXED ? FIX_TYPE_RTK_FIXED : FIX_TYPE_RTK_FLOAT;
+        }
+        return FIX_TYPE_3D;
+    case UAVCAN_EQUIPMENT_GNSS_FIX2_STATUS_2D_FIX:
+        return FIX_TYPE_2D;
+    default:
+        /* no fix or time only */
+        return FIX_TYPE_NONE;
     }
-    return res;
 }
 
-static rt_err_t gnss_control(gps_dev_t gps_dev, int cmd, void* arg)
+/* the first one is used if the node only gives one value for all axes */
+static float covariance_sigma(const struct uavcan_equipment_gnss_Fix2* msg, uint8_t idx)
+{
+    float var;
+
+    if (msg->covariance.len == 0) {
+        return SIGMA_UNKNOWN;
+    }
+    var = msg->covariance.data[idx < msg->covariance.len ? idx : 0];
+
+    /* AP_Periph sends NaN for an unknown one, it is not > 0 */
+    return var > 0.0f ? sqrtf(var) : SIGMA_UNKNOWN;
+}
+
+/* nearest, the 1e-8 degrees can be negative */
+static int32_t deg_1e8_to_1e7(int64_t deg_1e8)
+{
+    return (int32_t)((deg_1e8 + (deg_1e8 >= 0 ? 5 : -5)) / 10);
+}
+
+/* true when the transfer is from the node that is used, false to drop it */
+static bool accept_node(uint8_t node_id, uint32_t now, bool may_take_over)
+{
+    if (gps_state.locked && now - gps_state.last_ms > DRONECAN_NODE_OFFLINE_TIMEOUT_MS) {
+        gps_state.locked = false;
+    }
+    if (gps_state.locked) {
+        return node_id == gps_state.node_id;
+    }
+    if (!may_take_over) {
+        return false;
+    }
+    gps_state.locked = true;
+    gps_state.node_id = node_id;
+
+    return true;
+}
+
+static void handle_fix2(CanardRxTransfer* transfer)
+{
+    static struct uavcan_equipment_gnss_Fix2 msg;
+    uint32_t now = systime_now_ms();
+    gps_report_t* r = &gps_state.report;
+    rt_base_t level;
+    float vn, ve;
+
+    if (uavcan_equipment_gnss_Fix2_decode(transfer, &msg)) {
+        return;
+    }
+    if (!accept_node(transfer->source_node_id, now, true)) {
+        return;
+    }
+    vn = msg.ned_velocity[0];
+    ve = msg.ned_velocity[1];
+
+    level = rt_hw_interrupt_disable();
+    gps_state.last_ms = now;
+
+    r->fix_type = fix_type(&msg);
+    r->lat = deg_1e8_to_1e7(msg.latitude_deg_1e8);
+    r->lon = deg_1e8_to_1e7(msg.longitude_deg_1e8);
+    r->alt = msg.height_msl_mm;
+    r->alt_ellipsoid = (uint32_t)msg.height_ellipsoid_mm;
+    r->satellites_used = msg.sats_used;
+
+    r->vel_n_m_s = vn;
+    r->vel_e_m_s = ve;
+    r->vel_d_m_s = msg.ned_velocity[2];
+    r->vel_m_s = sqrtf(vn * vn + ve * ve);
+    r->cog_rad = atan2f(ve, vn);
+    r->c_variance_rad = 2 * PI;
+    r->vel_ned_valid = r->fix_type >= FIX_TYPE_2D;
+
+    /* covariance of 6: position N, E, D then velocity N, E, D (m^2, m^2/s^2),
+     * as AP_Periph sends it */
+    r->eph = covariance_sigma(&msg, 0);
+    r->epv = covariance_sigma(&msg, 2);
+    r->s_variance_m_s = covariance_sigma(&msg, 3);
+
+    /* GPS time in us, truncated as by the u-blox driver */
+    r->time_gps_usec = (uint32_t)msg.gnss_timestamp.usec;
+
+    r->timestamp_position = now;
+    r->timestamp_velocity = now;
+    r->timestamp_variance = now;
+    r->timestamp_time = now;
+
+    gps_state.fresh = true;
+    rt_hw_interrupt_enable(level);
+}
+
+static void handle_auxiliary(CanardRxTransfer* transfer)
+{
+    struct uavcan_equipment_gnss_Auxiliary msg;
+    gps_report_t* r = &gps_state.report;
+    rt_base_t level;
+
+    if (uavcan_equipment_gnss_Auxiliary_decode(transfer, &msg)) {
+        return;
+    }
+    if (!accept_node(transfer->source_node_id, systime_now_ms(), false)) {
+        return;
+    }
+
+    level = rt_hw_interrupt_disable();
+    r->hdop = msg.hdop;
+    r->vdop = msg.vdop;
+    r->tdop = msg.tdop;
+    r->ndop = msg.ndop;
+    r->edop = msg.edop;
+    rt_hw_interrupt_enable(level);
+}
+
+static rt_err_t gps_dronecan_control(gps_dev_t gps_dev, int cmd, void* arg)
 {
     switch (cmd) {
     case GPS_CMD_CHECK_READY:
         if (arg == NULL) {
-            return RT_ERROR;
+            return RT_EINVAL;
         }
-        if (dronecan_got_velned && dronecan_got_posllh) {
-            *(uint8_t*)arg = 1;
-        } else {
-            *(uint8_t*)arg = 0;
-        }
+        *(uint8_t*)arg = gps_state.fresh ? 1 : 0;
         return RT_EOK;
-
-        break;
-
     case GPS_CMD_INIT:
     case GPS_CMD_OPEN:
     case GPS_CMD_CLOSE:
         return RT_EOK;
-
-        break;
+    default:
+        return RT_EINVAL;
     }
-
-    return RT_EINVAL;
 }
 
-static rt_size_t gnss_read(gps_dev_t gps_dev, gps_report_t* report)
+static rt_size_t gps_dronecan_read(gps_dev_t gps_dev, gps_report_t* report)
 {
-    if (dronecan_got_posllh && dronecan_got_velned) {
-        OS_ENTER_CRITICAL;
-        *report = gps_report;
-        dronecan_got_velned = false;
-        dronecan_got_posllh = false;
-        OS_EXIT_CRITICAL;
-        return sizeof(gps_report_t);
-    }
+    rt_base_t level;
+    bool fresh;
 
-    return 0;
+    level = rt_hw_interrupt_disable();
+    fresh = gps_state.fresh;
+    if (fresh) {
+        *report = gps_state.report;
+        gps_state.fresh = false;
+    }
+    rt_hw_interrupt_enable(level);
+
+    return fresh ? sizeof(gps_report_t) : 0;
 }
 
-static struct gps_ops gps_ops = {
-    gnss_control,
-    gnss_read,
+static const struct gps_ops __gps_ops = {
+    .gps_control = gps_dronecan_control,
+    .gps_read = gps_dronecan_read,
 };
 
-static void gnss_probe_entry(void* parameter)
+rt_err_t drv_gps_dronecan_init(const char* gps_device_name)
 {
-    for (uint8_t i = 0; i < CONFIGURE_RETRY_MAX; i++) {
+    static struct gps_device gps_dev = {
+        .ops = &__gps_ops,
+    };
+
+    if (!dronecan_is_initialized()) {
+        return RT_ERROR;
     }
 
-    rt_free(parameter);
-}
+    RT_TRY(dronecan_subscribe(UAVCAN_EQUIPMENT_GNSS_FIX2_ID, UAVCAN_EQUIPMENT_GNSS_FIX2_SIGNATURE, handle_fix2));
+    RT_TRY(dronecan_subscribe(UAVCAN_EQUIPMENT_GNSS_AUXILIARY_ID,
+                              UAVCAN_EQUIPMENT_GNSS_AUXILIARY_SIGNATURE,
+                              handle_auxiliary));
 
-struct uavcan_equipment_gnss_Fix2 gnss_Fix2_msg;
-void handle_gnss_Fix2(CanardRxTransfer* transfer)
-{
-    uavcan_equipment_gnss_Fix2_decode(transfer, &gnss_Fix2_msg);
-
-    gps_report.fix_type = gnss_Fix2_msg.status;
-
-    gps_report.lat = gnss_Fix2_msg.latitude_deg_1e8 / 10;
-    gps_report.lon = gnss_Fix2_msg.longitude_deg_1e8 / 10;
-    gps_report.alt = gnss_Fix2_msg.height_msl_mm;
-
-    gps_report.vel_n_m_s = gnss_Fix2_msg.ned_velocity[0];
-    gps_report.vel_e_m_s = gnss_Fix2_msg.ned_velocity[1];
-    gps_report.vel_d_m_s = gnss_Fix2_msg.ned_velocity[2];
-
-    gps_report.satellites_used = gnss_Fix2_msg.sats_used;
-
-    gps_report.time_gps_usec = gnss_Fix2_msg.gnss_timestamp.usec;
-
-    gps_report.timestamp_time = systime_now_ms();
-    gps_report.timestamp_velocity = systime_now_ms();
-    gps_report.timestamp_variance = systime_now_ms();
-    gps_report.timestamp_position = systime_now_ms();
-
-    if (gnss_Fix2_msg.covariance.len == 6) {
-        gps_report.eph = sqrtf(gnss_Fix2_msg.covariance.data[0]);
-        gps_report.epv = sqrtf(gnss_Fix2_msg.covariance.data[2]);
-        gps_report.s_variance_m_s = sqrtf((gnss_Fix2_msg.covariance.data[3]
-                                           + gnss_Fix2_msg.covariance.data[4]
-                                           + gnss_Fix2_msg.covariance.data[5])
-                                          / 3);
-    }
-
-    gps_report.cog_rad = radians(wrap_360(degrees(atan2f(gnss_Fix2_msg.ned_velocity[1], gnss_Fix2_msg.ned_velocity[0]))));
-    gps_report.vel_m_s = sqrtf(gnss_Fix2_msg.ned_velocity[1] * gnss_Fix2_msg.ned_velocity[1] + gnss_Fix2_msg.ned_velocity[0] * gnss_Fix2_msg.ned_velocity[0]);
-
-    dronecan_got_posllh = true;
-    dronecan_got_velned = true;
-
-    // printf("handle_gnss_Fix2!\n");
-
-}
-
-struct uavcan_equipment_gnss_Auxiliary gnss_Auxiliary_msg;
-void handle_gnss_Auxiliary(CanardRxTransfer* transfer)
-{
-    uavcan_equipment_gnss_Auxiliary_decode(transfer, &gnss_Auxiliary_msg);
-
-    gps_report.satellites_used = gnss_Auxiliary_msg.sats_used;
-    gps_report.vdop = (float)gnss_Auxiliary_msg.vdop;
-    gps_report.tdop = (float)gnss_Auxiliary_msg.tdop;
-    gps_report.hdop = (float)gnss_Auxiliary_msg.hdop;
-    gps_report.ndop = (float)gnss_Auxiliary_msg.ndop;
-    gps_report.edop = (float)gnss_Auxiliary_msg.edop;
-
-    // printf("handle_gnss_Auxiliary!\n");
-}
-
-static void gps_probe_entry(void* parameter)
-{
-    uint8_t i;
-    for (i = 0; i < CONFIGURE_RETRY_MAX; i++) {
-        systime_mdelay(50);
-        if (dronecan_got_velned == true && dronecan_got_velned == true) {
-            /* GPS is dected, now register */
-            hal_gps_register(&gps_device, "can_gps", RT_DEVICE_FLAG_RDWR, RT_NULL);
-            register_sensor_gps((char*)parameter);
-
-            printf("GPS configuration Success!\n");
-
-            break;
-        }
-    }
-
-    if (i >= CONFIGURE_RETRY_MAX) {
-        printf("GPS configuration fail! Please check if GPS module has connected.\n");
-    }
-
-    rt_free(parameter);
-}
-
-rt_err_t gps_dronecan_init(const char* dronecan_device_name, const char* gps_device_name)
-{
-    char* str_buffer = (char*)rt_malloc(21);
-    RT_ASSERT(str_buffer != NULL);
-    memset(str_buffer, 0, 21);
-    strncpy(str_buffer, gps_device_name, 20);
-
-    dronecan_device = rt_device_find(dronecan_device_name);
-    RT_ASSERT(dronecan_device != NULL);
-
-    gps_device.ops = &gps_ops;
-
-    /* create a thread to probe the gps connection */
-    rt_thread_t tid = rt_thread_create("gps_probe", gps_probe_entry, str_buffer, 4096, RT_THREAD_PRIORITY_MAX - 2, 5);
-    RT_ASSERT(tid != NULL);
-
-    RT_CHECK(rt_thread_startup(tid));
-
-    return RT_EOK;
+    return hal_gps_register(&gps_dev, gps_device_name, RT_DEVICE_FLAG_RDWR, RT_NULL);
 }

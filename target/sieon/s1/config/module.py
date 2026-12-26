@@ -22,6 +22,7 @@ MODULES = [
     'task_manager/*.c',
     'pmu/*.c',
     'heater/*.c',
+    'dronecan/*.c',
 ]
 
 MODULES += [
