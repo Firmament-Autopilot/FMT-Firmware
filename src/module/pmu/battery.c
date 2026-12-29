@@ -46,7 +46,7 @@ void battery_init(Battery* battery, battery_params_t* battery_params, uint8_t so
     // need to read from PARAM List
 
     uint32_t timeout_count = 100; // avoid infinite loop
-    while (!PARAM_GET_FLOAT(POWER, VOLTAGE_EMPTY) && timeout_count--) {
+    while (!PARAM_GET_FLOAT(POWER, BAT_V_EMPTY) && timeout_count--) {
         rt_thread_mdelay(10);
     }
     if (timeout_count == 0) {
@@ -59,10 +59,10 @@ void battery_init(Battery* battery, battery_params_t* battery_params, uint8_t so
         battery_params->crit_thr = 3.4f;
         battery_params->emergen_thr = 3.3f;
     }
-    battery_params->v_empty = PARAM_GET_FLOAT(POWER, VOLTAGE_EMPTY);
-    battery_params->v_charged = PARAM_GET_FLOAT(POWER, VOLTAGE_CHARGED);
+    battery_params->v_empty = PARAM_GET_FLOAT(POWER, BAT_V_EMPTY);
+    battery_params->v_charged = PARAM_GET_FLOAT(POWER, BAT_V_CHARGED);
     battery_params->n_cells = PARAM_GET_UINT8(POWER, BAT_N_CELLS);
-    battery_params->capacity = PARAM_GET_FLOAT(POWER, CAPACITY_OF_BAT);
+    battery_params->capacity = PARAM_GET_FLOAT(POWER, BAT_CAPACITY);
     battery_params->r_internal = PARAM_GET_FLOAT(POWER, R_INTERNAL_CONST);
     battery_params->low_thr = PARAM_GET_FLOAT(POWER, LOW_THR);
     battery_params->crit_thr = PARAM_GET_FLOAT(POWER, CRIT_THR);
