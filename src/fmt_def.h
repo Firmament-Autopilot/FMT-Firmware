@@ -38,6 +38,7 @@ extern "C" {
 #define MAVOBC_THREAD_PRIORITY     12
 #define LOGGER_THREAD_PRIORITY     13
 #define STATUS_THREAD_PRIORITY     14
+#define OSD_THREAD_PRIORITY        17
 
 #if !defined(bool) && !defined(__cplusplus)
 typedef int bool;
