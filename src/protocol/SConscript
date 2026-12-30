@@ -4,8 +4,9 @@ import BuildLists as bl
 cwd = GetCurrentDir()
 
 src = []
+exclude = getattr(bl, 'PROTOCOL_EXCLUDE', [])
 for f in bl.PROTOCOL:
-    src += Glob(f)
+    src += Glob(f, exclude=exclude)
 
 inc = []
 for d in bl.PROTOCOL_CPPPATH:

@@ -5,10 +5,9 @@ MODULES = [
     'console/*.c',
     'config/*.c',
     'osd_msp/*.c',
-    'osd_msp/*.c',
     'system/*.c',
     'ipc/*.c',
-    # 'syscmd/*.c',
+    'syscmd/*.c',
     'file_manager/*.c',
     'ftp/*.c',
     "log/*.c",
@@ -26,22 +25,9 @@ MODULES = [
     'heater/*.c',
 ]
 
-MODULES += [
-    'syscmd/optparse.c',
-    'syscmd/syscmd.c',
-    'syscmd/cmd_ps.c',
-    'syscmd/cmd_test.c',
-    'syscmd/cmd_param.c',
-    'syscmd/cmd_boot_log.c',
-    'syscmd/cmd_mcn.c',
-    'syscmd/cmd_act.c',
-    'syscmd/cmd_task.c',
-    'syscmd/cmd_mlog.c',
-    'syscmd/cmd_calib.c',
-    'syscmd/cmd_exec.c',
-    'syscmd/cmd_delay.c',
-    'syscmd/cmd_dshot.c',
-    'syscmd/cmd_time.c',
+# Optional: files to exclude from MODULES (SCons glob patterns).
+MODULES_EXCLUDE = [
+    'syscmd/cmd_fmtio.c',
 ]
 
 MODULES_CPPPATH = [

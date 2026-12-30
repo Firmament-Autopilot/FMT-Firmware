@@ -4,8 +4,9 @@ import BuildLists as bl
 cwd = GetCurrentDir()
 
 src = []
+exclude = getattr(bl, 'HAL_EXCLUDE', [])
 for f in bl.HAL:
-    src += Glob(f)
+    src += Glob(f, exclude=exclude)
 
 inc = []
 for d in bl.HAL_CPPPATH:

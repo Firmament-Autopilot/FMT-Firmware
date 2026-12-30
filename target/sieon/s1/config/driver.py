@@ -14,4 +14,7 @@ DRIVERS = [
     'vision_flow/mtf_01.c',
 ]
 
+# Optional: files to exclude from DRIVERS (SCons glob patterns).
+DRIVERS_EXCLUDE = []
+
 DRIVERS_CPPPATH = []

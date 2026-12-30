@@ -7,4 +7,7 @@ PROTOCOL = [
     'nlink/*.c',
 ]
 
+# Optional: files to exclude from PROTOCOL (SCons glob patterns).
+PROTOCOL_EXCLUDE = []
+
 PROTOCOL_CPPPATH = []

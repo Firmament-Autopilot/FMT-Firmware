@@ -88,3 +88,6 @@ elif vehicle_type == 'Template':
     ]
 else:
     raise Exception("Wrong VEHICLE_TYPE %s defined" % vehicle_type)
+
+# Optional: model directories to exclude from MODELS (name or fnmatch pattern).
+MODELS_EXCLUDE = []

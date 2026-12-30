@@ -9,4 +9,7 @@ TASKS = [
     # 'sim/*.c',
 ]
 
+# Optional: files to exclude from TASKS (SCons glob patterns).
+TASKS_EXCLUDE = []
+
 TASKS_CPPPATH = []

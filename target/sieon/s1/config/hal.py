@@ -23,4 +23,7 @@ HAL = [
     'rtc/*.c',
 ]
 
+# Optional: files to exclude from HAL (SCons glob patterns).
+HAL_EXCLUDE = []
+
 HAL_CPPPATH = []

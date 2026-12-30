@@ -4,8 +4,9 @@ import BuildLists as bl
 cwd = GetCurrentDir()
 
 src = []
+exclude = getattr(bl, 'DRIVERS_EXCLUDE', [])
 for f in bl.DRIVERS:
-    src += Glob(f)
+    src += Glob(f, exclude=exclude)
 
 inc = []
 for d in bl.DRIVERS_CPPPATH:
@@ -14,4 +15,3 @@ for d in bl.DRIVERS_CPPPATH:
 group = DefineGroup('Driver', src, depend = [''], CPPPATH = inc)
 
 Return('group')
-

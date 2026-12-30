@@ -6,3 +6,6 @@ LIBS = [
     # 'dronecan',
     # 'micro-xrce-dds-client',
 ]
+
+# Optional: library directories to exclude from LIBS (name or fnmatch pattern).
+LIBS_EXCLUDE = []

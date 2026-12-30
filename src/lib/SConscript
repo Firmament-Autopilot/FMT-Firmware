@@ -1,12 +1,16 @@
+import fnmatch
 import os
 from building import *
 import BuildLists as bl
 
 cwd = GetCurrentDir()
 objs = []
+exclude = getattr(bl, 'LIBS_EXCLUDE', [])
 # list = os.listdir(cwd)
 
 for d in bl.LIBS:
+    if any(fnmatch.fnmatchcase(d, pattern) for pattern in exclude):
+        continue
     path = os.path.join(cwd, d)
     if os.path.isfile(os.path.join(path, 'SConscript')):
         objs = objs + SConscript(os.path.join(d, 'SConscript'))
