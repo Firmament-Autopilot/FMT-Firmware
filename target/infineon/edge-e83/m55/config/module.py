@@ -22,6 +22,7 @@ MODULES = [
     'task_manager/*.c',
     'pmu/*.c',
     'config/*.c',
+    'osd_msp/*.c',
 ]
 
 # MODULES += [

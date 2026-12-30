@@ -18,10 +18,11 @@
 #include <string.h>
 
 #include "hal/serial/serial.h"
-#include "module/osd_msp/osd_hud.h"
 #include "module/osd_msp/msp_responder.h"
+#include "module/osd_msp/osd_hud.h"
 #include "module/osd_msp/osd_items.h"
 #include "module/osd_msp/osd_msp.h"
+
 
 static osd_dp_t s_dp;
 static msp_resp_t s_resp;
@@ -70,8 +71,7 @@ static void osd_draw_overlay(void)
     uint8_t i;
 
     for (i = 0; i < s_overlay_count; i++) {
-        osd_dp_write_string(&s_dp, s_overlay_row[i], s_overlay_col[i], 0,
-                            s_overlay_text[i]);
+        osd_dp_write_string(&s_dp, s_overlay_row[i], s_overlay_col[i], 0, s_overlay_text[i]);
     }
 }
 
@@ -252,7 +252,7 @@ static void osd_thread_entry(void* parameter)
 
     (void)parameter;
 
-osd_items_init();
+    osd_items_init();
     osd_items_apply_config(s_cfg.items, OSD_ITEM_COUNT, s_cfg.rows, s_cfg.cols);
 
     while (1) {
@@ -286,8 +286,10 @@ osd_items_init();
             if (s_cfg.debug && (now - s_last_stat_ms) >= 5000u) {
                 s_last_stat_ms = now;
                 printf("[OSD] tx %u frames, %u bytes, %u errors, max %u us/refresh\n",
-                       (unsigned)s_dp.tx_frames, (unsigned)s_dp.tx_bytes,
-                       (unsigned)s_dp.tx_errors, (unsigned)s_max_refresh_us);
+                       (unsigned)s_dp.tx_frames,
+                       (unsigned)s_dp.tx_bytes,
+                       (unsigned)s_dp.tx_errors,
+                       (unsigned)s_max_refresh_us);
             }
         }
 
@@ -381,9 +383,7 @@ fmt_err_t osd_msp_init(const osd_config_t* config)
     osd_dp_set_frame_gap(s_cfg.frame_gap_us);
     osd_hud_set_erase(!s_cfg.clear_each_frame);
 
-    s_thread = rt_thread_create("osd", osd_thread_entry, RT_NULL,
-                                OSD_MSP_THREAD_STACK, OSD_THREAD_PRIORITY,
-                                OSD_MSP_THREAD_TICK);
+    s_thread = rt_thread_create("osd", osd_thread_entry, RT_NULL, OSD_MSP_THREAD_STACK, OSD_THREAD_PRIORITY, OSD_MSP_THREAD_TICK);
     if (s_thread == RT_NULL) {
         rt_device_close(dev);
         return FMT_ENOMEM;
@@ -392,9 +392,7 @@ fmt_err_t osd_msp_init(const osd_config_t* config)
     rt_thread_startup(s_thread);
     s_running = true;
 
-    printf("[OSD] MSP DisplayPort on %s @%u, %ux%u, %u Hz\n", s_cfg.device,
-           (unsigned)s_cfg.baudrate, (unsigned)s_cfg.cols, (unsigned)s_cfg.rows,
-           (unsigned)(s_cfg.refresh_hz == 0 ? 10 : s_cfg.refresh_hz));
+    printf("[OSD] MSP DisplayPort on %s @%u, %ux%u, %u Hz\n", s_cfg.device, (unsigned)s_cfg.baudrate, (unsigned)s_cfg.cols, (unsigned)s_cfg.rows, (unsigned)(s_cfg.refresh_hz == 0 ? 10 : s_cfg.refresh_hz));
 
     return FMT_EOK;
 }
@@ -447,10 +445,12 @@ static int cmd_osd(int argc, char** argv)
         s_rxlog = true;
         s_rxlog_left = 512;
         printf("rxlog on (%u bytes so far, %u requests)\n",
-               (unsigned)s_rx_bytes, (unsigned)s_rx_requests);
+               (unsigned)s_rx_bytes,
+               (unsigned)s_rx_requests);
     } else if (strcmp(argv[1], "rxstat") == 0) {
         printf("rx bytes=%u requests=%u\n",
-               (unsigned)s_rx_bytes, (unsigned)s_rx_requests);
+               (unsigned)s_rx_bytes,
+               (unsigned)s_rx_requests);
     } else if (strcmp(argv[1], "point") == 0 && argc >= 5) {
         if (s_overlay_count >= OSD_OVERLAY_MAX) {
             s_overlay_count = 0;
@@ -460,9 +460,7 @@ static int cmd_osd(int argc, char** argv)
         s_overlay_col[s_overlay_count] = (uint8_t)atoi(argv[3]);
         strncpy(s_overlay_text[s_overlay_count], argv[4], OSD_DP_STR_MAX);
         s_overlay_text[s_overlay_count][OSD_DP_STR_MAX] = '\0';
-        printf("overlay[%u] '%s' at (%d,%d)\n", (unsigned)s_overlay_count,
-               s_overlay_text[s_overlay_count], (int)s_overlay_row[s_overlay_count],
-               (int)s_overlay_col[s_overlay_count]);
+        printf("overlay[%u] '%s' at (%d,%d)\n", (unsigned)s_overlay_count, s_overlay_text[s_overlay_count], (int)s_overlay_row[s_overlay_count], (int)s_overlay_col[s_overlay_count]);
         s_overlay_count++;
     } else if (strcmp(argv[1], "pointoff") == 0) {
         s_overlay_count = 0;
@@ -489,18 +487,28 @@ static int cmd_osd(int argc, char** argv)
         printf("blank %d chars at (%d,%d)\n", count, row, col);
     } else if (strcmp(argv[1], "stat") == 0) {
         printf("dev=%s baud=%u %ux%u %uHz hud=%d paused=%d\n",
-               s_cfg.device, (unsigned)s_cfg.baudrate, (unsigned)s_cfg.cols,
+               s_cfg.device,
+               (unsigned)s_cfg.baudrate,
+               (unsigned)s_cfg.cols,
                (unsigned)s_cfg.rows,
                (unsigned)(s_cfg.refresh_hz == 0 ? 10 : s_cfg.refresh_hz),
-               (int)s_cfg.hud, (int)s_paused);
+               (int)s_cfg.hud,
+               (int)s_paused);
         printf("tx frames=%u bytes=%u errors=%u dropped=%u skipped=%u max_refresh=%u us\n",
-               (unsigned)s_dp.tx_frames, (unsigned)s_dp.tx_bytes,
-               (unsigned)s_dp.tx_errors, (unsigned)s_dp.tx_dropped,
-               (unsigned)s_frame_skipped, (unsigned)s_max_refresh_us);
+               (unsigned)s_dp.tx_frames,
+               (unsigned)s_dp.tx_bytes,
+               (unsigned)s_dp.tx_errors,
+               (unsigned)s_dp.tx_dropped,
+               (unsigned)s_frame_skipped,
+               (unsigned)s_max_refresh_us);
         printf("rx bytes=%u requests=%u msp_req=%u last_cmd=%u bad_crc=%u canvas=%ux%u\n",
-               (unsigned)s_rx_bytes, (unsigned)s_rx_requests,
-               (unsigned)s_resp.requests, (unsigned)s_resp.last_cmd,
-               (unsigned)s_resp.bad_crc, (unsigned)s_dp.cols, (unsigned)s_dp.rows);
+               (unsigned)s_rx_bytes,
+               (unsigned)s_rx_requests,
+               (unsigned)s_resp.requests,
+               (unsigned)s_resp.last_cmd,
+               (unsigned)s_resp.bad_crc,
+               (unsigned)s_dp.cols,
+               (unsigned)s_dp.rows);
     } else {
         printf("unknown osd command: %s\n", argv[1]);
     }

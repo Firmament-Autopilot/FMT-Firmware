@@ -6,6 +6,7 @@ MODULES = [
     'system/*.c',
     'ipc/*.c',
     'config/*.c',
+    'osd_msp/*.c',
     'file_manager/*.c',
     'ftp/*.c',
     "log/*.c",
