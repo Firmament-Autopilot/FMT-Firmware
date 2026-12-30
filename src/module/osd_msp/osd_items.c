@@ -18,27 +18,29 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "model/control/control_interface.h"
 #include "model/fms/fms_interface.h"
 #include "model/ins/ins_interface.h"
 #include "module/osd_msp/osd_items.h"
 #include "module/pmu/power_manager.h"
 #include "module/sensor/sensor_hub.h"
 
-MCN_DECLARE(fms_output);
 MCN_DECLARE(ins_output);
+MCN_DECLARE(fms_output);
+MCN_DECLARE(control_output);
 MCN_DECLARE(bat_status);
 MCN_DECLARE(sensor_gps);
 
 /* INS_Out_Bus.flag bits, see INS_Flag in model/ins/ins_interface.h */
-#define INS_FLAG_ATT_VALID   (1u << 2)
-#define INS_FLAG_VEL_VALID   (1u << 4)
-#define INS_FLAG_WGS84_VALID (1u << 5)
-#define INS_FLAG_XY_R_VALID  (1u << 6)
-#define INS_FLAG_H_R_VALID   (1u << 7)
+#define INS_FLAG_ATT_VALID     (1u << 2)
+#define INS_FLAG_VEL_VALID     (1u << 4)
+#define INS_FLAG_WGS84_VALID   (1u << 5)
+#define INS_FLAG_XY_R_VALID    (1u << 6)
+#define INS_FLAG_H_R_VALID     (1u << 7)
 
 /* FMS_Out_Bus.status, see enum VehicleStatus */
-#define VEHICLE_STATUS_ARM   3
-#define VEHICLE_STATUS_STBY  2
+#define VEHICLE_STATUS_ARM     3
+#define VEHICLE_STATUS_STBY    2
 
 /* FMS_Out_Bus.error is a mask, see enum FMS_Error */
 #define FMS_ERROR_MODE_DEGRADE (1u << 0)
@@ -57,14 +59,15 @@ typedef struct {
  */
 static const osd_item_layout_t k_layout[OSD_ITEM_COUNT] = {
     [OSD_ITEM_ARM] = { 0, 0, 6 },
-    [OSD_ITEM_MODE] = { 0, 12, 5 },
+    [OSD_ITEM_MODE] = { 0, 8, 13 },
+    [OSD_ITEM_STATE] = { 0, 21, 13 },
     [OSD_ITEM_BATTERY] = { 0, 40, 13 },
     [OSD_ITEM_ALT] = { 1, 0, 11 },
     [OSD_ITEM_SPEED] = { 2, 0, 12 },
     [OSD_ITEM_VSPEED] = { 3, 0, 9 },
     [OSD_ITEM_GPS] = { 4, 0, 10 },
     [OSD_ITEM_HOME] = { 5, 0, 14 },
-    [OSD_ITEM_THROTTLE] = { 18, 0, 8 },
+    [OSD_ITEM_THROTTLE] = { 18, 0, 24 },
     [OSD_ITEM_WARNING] = { 19, 16, 20 },
     [OSD_ITEM_TIMER] = { 19, 40, 10 },
 };
@@ -73,11 +76,13 @@ static osd_item_t s_items[OSD_ITEM_COUNT];
 
 static INS_Out_Bus s_ins;
 static FMS_Out_Bus s_fms;
+static Control_Out_Bus s_ctrl;
 static struct battery_status s_bat;
 static gps_data_t s_gps;
 
 static bool s_ins_valid;
 static bool s_fms_valid;
+static bool s_ctrl_valid;
 static bool s_bat_valid;
 static bool s_gps_valid;
 
@@ -102,14 +107,14 @@ static void item_fmt_arm(char* buf, size_t n, uint8_t* attr)
     }
 }
 
-static const char* mode_name(uint8_t state)
+static const char* state_name(uint8_t state)
 {
     /* enum VehicleState, see model/fms/<model>/lib/FMS_types.h */
     switch (state) {
     case 3:
         return "OFFB";
     case 4:
-        return "MIS";
+        return "MISSION";
     case 6:
         return "HOLD";
     case 7:
@@ -121,13 +126,38 @@ static const char* mode_name(uint8_t state)
     case 10:
         return "POS";
     case 12:
-        return "MAN";
+        return "MANUAL";
     case 15:
         return "LAND";
     case 16:
         return "RTH";
     case 17:
-        return "TAKO";
+        return "TAKEOFF";
+    default:
+        return "---";
+    }
+}
+
+static const char* mode_name(uint8_t mode)
+{
+    /* enum VehicleState, see model/fms/<model>/lib/FMS_types.h */
+    switch (mode) {
+    case 0:
+        return "NONE";
+    case 1:
+        return "MANUAL";
+    case 2:
+        return "ACRO";
+    case 3:
+        return "STAB";
+    case 4:
+        return "ALT";
+    case 5:
+        return "POS";
+    case 6:
+        return "MISSION";
+    case 7:
+        return "OFFB";
     default:
         return "---";
     }
@@ -136,7 +166,13 @@ static const char* mode_name(uint8_t state)
 static void item_fmt_mode(char* buf, size_t n, uint8_t* attr)
 {
     *attr = 0;
-    snprintf(buf, n, "%s", mode_name(s_fms_valid ? s_fms.state : 0));
+    snprintf(buf, n, "MOD: %s", mode_name(s_fms_valid ? s_fms.mode : 0));
+}
+
+static void item_fmt_state(char* buf, size_t n, uint8_t* attr)
+{
+    *attr = 0;
+    snprintf(buf, n, "STA: %s", state_name(s_fms_valid ? s_fms.state : 0));
 }
 
 static void item_fmt_battery(char* buf, size_t n, uint8_t* attr)
@@ -197,8 +233,7 @@ static void item_fmt_alt(char* buf, size_t n, uint8_t* attr)
     d10 = scale_round(s_ins.h_R, 10);
     abs_v = (d10 < 0) ? -d10 : d10;
 
-    snprintf(buf, n, "ALT %s%d.%dm", (d10 < 0) ? "-" : "",
-             (int)(abs_v / 10), (int)(abs_v % 10));
+    snprintf(buf, n, "ALT %s%d.%dm", (d10 < 0) ? "-" : "", (int)(abs_v / 10), (int)(abs_v % 10));
 }
 
 static void item_fmt_speed(char* buf, size_t n, uint8_t* attr)
@@ -227,7 +262,7 @@ static void item_fmt_vspeed(char* buf, size_t n, uint8_t* attr)
     *attr = 0;
 
     if (!s_ins_valid || (s_ins.flag & INS_FLAG_VEL_VALID) == 0) {
-        snprintf(buf, n, "VS ---");
+        snprintf(buf, n, "VSPD ---");
         return;
     }
 
@@ -235,8 +270,7 @@ static void item_fmt_vspeed(char* buf, size_t n, uint8_t* attr)
     d10 = scale_round(-s_ins.vd, 10);
     abs_v = (d10 < 0) ? -d10 : d10;
 
-    snprintf(buf, n, "VS %c%d.%d", (d10 < 0) ? '-' : '+',
-             (int)(abs_v / 10), (int)(abs_v % 10));
+    snprintf(buf, n, "VSPD %c%d.%d", (d10 < 0) ? '-' : '+', (int)(abs_v / 10), (int)(abs_v % 10));
 }
 
 static void item_fmt_gps(char* buf, size_t n, uint8_t* attr)
@@ -290,29 +324,30 @@ static void item_fmt_home(char* buf, size_t n, uint8_t* attr)
         bearing += 360.0f;
     }
 
-    snprintf(buf, n, "HOME %dm %03d", (int)(dist + 0.5f), (int)(bearing + 0.5f) % 360);
+    snprintf(buf, n, "HOME %dm %03d°", (int)(dist + 0.5f), (int)(bearing + 0.5f) % 360);
 }
 
 static void item_fmt_throttle(char* buf, size_t n, uint8_t* attr)
 {
-    int percent;
+    int percent[4];
 
     *attr = 0;
 
-    if (!s_fms_valid) {
+    if (!s_ctrl_valid) {
         snprintf(buf, n, "THR ---");
         return;
     }
 
-    /* throttle_cmd is 1000..2000, same as task_comm.c */
-    percent = ((int)s_fms.throttle_cmd - 1000) / 10;
-    if (percent < 0) {
-        percent = 0;
-    } else if (percent > 100) {
-        percent = 100;
+    /* we only display first four rotors throttle */
+    for (uint8_t i = 0; i < 4; i++) {
+        if (s_ctrl.actuator_cmd[i] > 0) {
+            percent[i] = (s_ctrl.actuator_cmd[i] - 1000) / 10.0;
+        } else {
+            percent[i] = 0;
+        }
     }
 
-    snprintf(buf, n, "THR %d%%", percent);
+    snprintf(buf, n, "THR %d%% %d%% %d%% %d%%", percent[0], percent[1], percent[2], percent[3]);
 }
 
 static void item_fmt_warning(char* buf, size_t n, uint8_t* attr)
@@ -340,8 +375,7 @@ static void item_fmt_timer(char* buf, size_t n, uint8_t* attr)
     uint32_t seconds = systime_now_ms() / 1000u;
 
     *attr = 0;
-    snprintf(buf, n, "FMT %02u:%02u",
-             (unsigned)((seconds / 60u) % 100u), (unsigned)(seconds % 60u));
+    snprintf(buf, n, "Fly %02u:%02u", (unsigned)((seconds / 60u) % 100u), (unsigned)(seconds % 60u));
 }
 
 static void osd_item_format(osd_item_id_e id, char* buf, size_t n, uint8_t* attr)
@@ -352,6 +386,9 @@ static void osd_item_format(osd_item_id_e id, char* buf, size_t n, uint8_t* attr
         break;
     case OSD_ITEM_MODE:
         item_fmt_mode(buf, n, attr);
+        break;
+    case OSD_ITEM_STATE:
+        item_fmt_state(buf, n, attr);
         break;
     case OSD_ITEM_BATTERY:
         item_fmt_battery(buf, n, attr);
@@ -391,6 +428,7 @@ static void osd_items_read_inputs(void)
 {
     s_ins_valid = (mcn_copy_from_hub(MCN_HUB(ins_output), &s_ins) == FMT_EOK);
     s_fms_valid = (mcn_copy_from_hub(MCN_HUB(fms_output), &s_fms) == FMT_EOK);
+    s_ctrl_valid = (mcn_copy_from_hub(MCN_HUB(control_output), &s_ctrl) == FMT_EOK);
     s_bat_valid = (mcn_copy_from_hub(MCN_HUB(bat_status), &s_bat) == FMT_EOK);
     s_gps_valid = (mcn_copy_from_hub(MCN_HUB(sensor_gps), &s_gps) == FMT_EOK);
 }

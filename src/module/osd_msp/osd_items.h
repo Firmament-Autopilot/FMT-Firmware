@@ -24,12 +24,13 @@
 extern "C" {
 #endif
 
-/* Longest element text, WARN uses 20 columns. */
-#define OSD_ITEM_TEXT_MAX 24
+/* Maximum element text length, matching MSP DisplayPort's per-string limit. */
+#define OSD_ITEM_TEXT_MAX 30
 
 typedef enum {
     OSD_ITEM_ARM = 0,
     OSD_ITEM_MODE,
+    OSD_ITEM_STATE,
     OSD_ITEM_BATTERY,
     OSD_ITEM_ALT,
     OSD_ITEM_SPEED,

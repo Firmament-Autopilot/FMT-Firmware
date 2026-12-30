@@ -281,7 +281,6 @@ osd_items_init();
             /* One shot log so a failed link can be told apart from a blank OSD. */
             if (!s_first_frame_logged && s_dp.tx_frames > 0) {
                 s_first_frame_logged = true;
-                printf("[OSD] first frame sent on %s\n", s_cfg.device);
             }
 
             if (s_cfg.debug && (now - s_last_stat_ms) >= 5000u) {
