@@ -59,8 +59,8 @@ typedef struct {
  */
 static const osd_item_layout_t k_layout[OSD_ITEM_COUNT] = {
     [OSD_ITEM_ARM] = { 0, 0, 6 },
-    [OSD_ITEM_MODE] = { 0, 8, 13 },
-    [OSD_ITEM_STATE] = { 0, 21, 13 },
+    [OSD_ITEM_MODE] = { 0, 7, 12 },
+    [OSD_ITEM_STATE] = { 0, 19, 12 },
     [OSD_ITEM_BATTERY] = { 0, 40, 13 },
     [OSD_ITEM_ALT] = { 1, 0, 11 },
     [OSD_ITEM_SPEED] = { 2, 0, 12 },
@@ -166,13 +166,13 @@ static const char* mode_name(uint8_t mode)
 static void item_fmt_mode(char* buf, size_t n, uint8_t* attr)
 {
     *attr = 0;
-    snprintf(buf, n, "MOD: %s", mode_name(s_fms_valid ? s_fms.mode : 0));
+    snprintf(buf, n, "MOD:%s", mode_name(s_fms_valid ? s_fms.mode : 0));
 }
 
 static void item_fmt_state(char* buf, size_t n, uint8_t* attr)
 {
     *attr = 0;
-    snprintf(buf, n, "STA: %s", state_name(s_fms_valid ? s_fms.state : 0));
+    snprintf(buf, n, "STA:%s", state_name(s_fms_valid ? s_fms.state : 0));
 }
 
 static void item_fmt_battery(char* buf, size_t n, uint8_t* attr)
@@ -375,7 +375,7 @@ static void item_fmt_timer(char* buf, size_t n, uint8_t* attr)
     uint32_t seconds = systime_now_ms() / 1000u;
 
     *attr = 0;
-    snprintf(buf, n, "Fly %02u:%02u", (unsigned)((seconds / 60u) % 100u), (unsigned)(seconds % 60u));
+    snprintf(buf, n, "FLY %02u:%02u", (unsigned)((seconds / 60u) % 100u), (unsigned)(seconds % 60u));
 }
 
 static void osd_item_format(osd_item_id_e id, char* buf, size_t n, uint8_t* attr)
