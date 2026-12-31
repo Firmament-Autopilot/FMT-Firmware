@@ -165,9 +165,15 @@ menu "On-chip Peripheral Drivers"
 
     menuconfig BSP_USING_PWM
         bool "Enable PWM"
-        select RT_USING_PWM
+        # The E83 driver registers FMT actuators and supplies its own pwm_set.
         default n
         if BSP_USING_PWM
+            config BSP_USING_DSHOT
+                bool "Build DShot300/600 support for main_out"
+                default y
+                help
+                    The actuator protocol is selected in /sys/sysconfig.toml
+                    on M55. Enabling this driver also allows PWM operation.
             config BSP_USING_PWM18
                 bool "Enable PWM18"
                 default y

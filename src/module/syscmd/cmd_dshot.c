@@ -13,14 +13,27 @@
 MCN_DECLARE(fms_output);
 MCN_DECLARE(control_output);
 
+/* Boards may provide a continuous four-channel bench test. */
+RT_WEAK int dshot_test_continuous(unsigned value)
+{
+    (void)value;
+    console_printf("continuous dshot output is not supported on this target\n");
+    return EXIT_FAILURE;
+}
+
 static void show_usage(void)
 {
     COMMAND_USAGE("dshot", "<command> [options]");
+    COMMAND_USAGE("dshot", "<value 1000-2000>");
     PRINT_STRING("\ncommand:\n");
     SHELL_COMMAND("reverse", "Set spin direction reversed");
     SHELL_COMMAND("normal", "Set spin direction normal");
     SHELL_COMMAND("save", "Save settings to ESC");
     SHELL_COMMAND("beep1...5", "Make ESC beep");
+
+    PRINT_STRING("\nNumeric mode continuously drives aux_out channels 1-4 (board support required).\n");
+    PRINT_STRING("1000 sends STOP. While running, enter 1100 or dshot 1100 to update all four channels.\n");
+    PRINT_STRING("Enter stop or press Ctrl-C to exit the foreground test.\n");
 
     PRINT_STRING("\noptions:\n");
     SHELL_OPTION("-h, --help", "Show help.");
@@ -31,7 +44,6 @@ static void show_usage(void)
 
 int cmd_dshot(int argc, char** argv)
 {
-    (void)argc;
     char* arg;
     struct optparse options;
     int option;
@@ -46,6 +58,29 @@ int cmd_dshot(int argc, char** argv)
     if (argc > 1 && (STRING_COMPARE(argv[1], "-h") || STRING_COMPARE(argv[1], "--help"))) {
         show_usage();
         return EXIT_SUCCESS;
+    }
+
+    if (argc > 1 && argv[1][0] >= '0' && argv[1][0] <= '9') {
+        unsigned value = 0;
+        const char* digit = argv[1];
+
+        if (argc != 2) {
+            console_printf("usage: dshot <value 1000-2000>\n");
+            return EXIT_FAILURE;
+        }
+        for (; *digit; digit++) {
+            /* Check before multiplying so arbitrarily long input cannot overflow. */
+            if (*digit < '0' || *digit > '9' || value > (2000U - (unsigned)(*digit - '0')) / 10U) {
+                console_printf("dshot value must be a decimal integer from 1000 to 2000\n");
+                return EXIT_FAILURE;
+            }
+            value = value * 10U + (unsigned)(*digit - '0');
+        }
+        if (value < 1000U) {
+            console_printf("dshot value must be a decimal integer from 1000 to 2000\n");
+            return EXIT_FAILURE;
+        }
+        return dshot_test_continuous(value);
     }
 
     optparse_init(&options, argv);

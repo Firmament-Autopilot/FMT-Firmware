@@ -28,7 +28,20 @@ void fmtio_loop(void);
 void fmtio_suspend_comm(uint8_t suspend);
 fmt_err_t send_io_cmd(uint8_t code, void* data, uint16_t len);
 rt_device_t fmtio_get_device(void);
-fmt_err_t send_io_cmd(uint8_t code, void* data, uint16_t len);
+
+#ifdef FMTIO_USING_DSHOT
+struct actuator_device;
+struct actuator_configure;
+
+/* The board adapter owns its output wire protocol. FMTIO serializes calls
+ * with the packet parser, including requests made before the task starts. */
+fmt_err_t fmtio_receive(rt_int32_t timeout);
+void fmtio_output_rx(const struct IOPacket* pkt);
+fmt_err_t fmtio_output_configure(const struct actuator_configure* cfg);
+fmt_err_t fmtio_output_control(bool enable);
+fmt_err_t fmtio_output_sync(struct actuator_device* dev);
+fmt_err_t fmtio_output_write(const struct actuator_configure* cfg, uint16_t* data, uint16_t len);
+#endif
 
 #ifdef __cplusplus
 }

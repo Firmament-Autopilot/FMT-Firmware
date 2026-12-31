@@ -8,11 +8,11 @@
 #include "module/utils/ringbuffer.h"
 
 #if defined(COMPONENT_CM33) || ((__CORTEX_M) == 33U)
-    #define IPC_TX_DEVICE_NAME  EDGE_IPC0_DEVICE_NAME
-    #define IPC_RX_DEVICE_NAME  EDGE_IPC1_DEVICE_NAME
+    #define IPC_TX_DEVICE_NAME EDGE_IPC0_DEVICE_NAME
+    #define IPC_RX_DEVICE_NAME EDGE_IPC1_DEVICE_NAME
 #elif defined(COMPONENT_CM55) || ((__CORTEX_M) == 55U)
-    #define IPC_TX_DEVICE_NAME  EDGE_IPC1_DEVICE_NAME
-    #define IPC_RX_DEVICE_NAME  EDGE_IPC0_DEVICE_NAME
+    #define IPC_TX_DEVICE_NAME EDGE_IPC1_DEVICE_NAME
+    #define IPC_RX_DEVICE_NAME EDGE_IPC0_DEVICE_NAME
 #else
     #error "Unsupported core for drv_ipc_dev"
 #endif
@@ -55,24 +55,24 @@ static rt_err_t ipc_dev_tx_complete(rt_device_t dev, void* buffer)
 static void ipc_fill_packet(edge_rc_frame_t* frame, const void* data, rt_size_t size)
 {
     frame->seq = size; /* use seq as size */
-    rt_memcpy((void*)tx.channel, data, size);
+    rt_memcpy(frame->channel, data, size);
 }
 
 static rt_size_t ipc_dev_write(struct rt_device* dev, rt_off_t pos, const void* buffer, rt_size_t size)
 {
-    uint32_t i;
-
-    for (i = 0; i < size / ipc_channel_size; i++) {
-        ipc_fill_packet(&tx, (void*)((uint32_t)buffer + i * ipc_channel_size), ipc_channel_size);
-        rt_device_write(g_ipc_tx_dev, pos, &tx, 1);
+    rt_size_t sent = 0;
+    while (sent < size) {
+        rt_size_t chunk = size - sent;
+        if (chunk > ipc_channel_size) {
+            chunk = ipc_channel_size;
+        }
+        ipc_fill_packet(&tx, (const uint8_t*)buffer + sent, chunk);
+        if (rt_device_write(g_ipc_tx_dev, pos, &tx, 1) != 1) {
+            break;
+        }
+        sent += chunk;
     }
-
-    if (size % ipc_channel_size) {
-        ipc_fill_packet(&tx, (void*)((uint32_t)buffer + i * ipc_channel_size), size % ipc_channel_size);
-        rt_device_write(g_ipc_tx_dev, pos, &tx, 1);
-    }
-
-    return size;
+    return sent;
 }
 
 static rt_size_t ipc_dev_read(struct rt_device* dev, rt_off_t pos, void* buffer, rt_size_t size)

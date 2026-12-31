@@ -34,8 +34,11 @@
 #define PWM_FREQ_400HZ        (400U)
 #define PWM_MIN_PULSE_US      (1000U)
 
-/* Keep TCPWM prescaler as configured by generated peripherals (div1). */
-#define PWM_CLOCK_PRESCALER   CY_TCPWM_PWM_PRESCALER_DIVBY_1
+/* The existing /1 peripheral clock with a local /32 prescaler resolves
+ * each microsecond and still fits a 50 Hz period in 16 bits. */
+#define PWM_CLOCK_PRESCALER   CY_TCPWM_PWM_PRESCALER_DIVBY_32
+#define PWM_CLOCK_DIVIDER     CYBSP_USB_OS_TIMER_CLK_DIV_NUM
+#define TIMER_FREQUENCY_HZ    (100000000U / 32U)
 
 #define MAIN_PWM_CHAN         (8U)
 #define AUX_PWM_CHAN          (8U)
@@ -51,9 +54,6 @@
     #define PWM_USE_MAIN_OUT (1U)
     #define PWM_USE_AUX_OUT  (1U)
 #endif
-
-/* Effective TCPWM counter clock for actuator channels is ~400kHz on current edge-e83 clock tree. */
-#define TIMER_FREQUENCY_HZ (400000U)
 
 #define PWM_MAIN_CH1_CNT   (271U)
 #define PWM_MAIN_CH2_CNT   (264U)
@@ -211,7 +211,7 @@ static rt_err_t pwm_assign_clock(uint32_t cnt_num)
         return RT_EINVAL;
     }
 
-    clk_ret = Cy_SysClk_PeriPclkAssignDivider(clk_dst, CY_SYSCLK_DIV_16_5_BIT, CYBSP_PWM_CLK_DIV_NUM);
+    clk_ret = Cy_SysClk_PeriPclkAssignDivider(clk_dst, CY_SYSCLK_DIV_8_BIT, PWM_CLOCK_DIVIDER);
     if (clk_ret != CY_SYSCLK_SUCCESS) {
         DRV_DBG("assign clock divider failed for tcpwm counter: %u\n", cnt_num);
         return RT_ERROR;
@@ -291,14 +291,26 @@ static void pwm_write_channel(struct pwm_group* group, uint8_t chan_id, float dc
 
     pwm = &group->channels[chan_id];
     arr = pwm_arr_by_freq(*group->freq_hz);
-    compare = (uint32_t)((float)arr * dc);
+    compare = (uint32_t)((float)arr * dc + 0.5f);
 
     if (compare > arr) {
         compare = arr;
     }
 
-    Cy_TCPWM_PWM_SetPeriod0(pwm->base, pwm->cnt_num, arr);
-    Cy_TCPWM_PWM_SetCompare0Val(pwm->base, pwm->cnt_num, compare);
+    /* A smaller live compare may already have passed, stretching this pulse
+     * by an entire period. Commit both buffered values at terminal count. */
+    Cy_TCPWM_PWM_SetPeriod1(pwm->base, pwm->cnt_num, arr - 1U);
+    Cy_TCPWM_PWM_SetCompare0BufVal(pwm->base, pwm->cnt_num, compare);
+    if (Cy_TCPWM_PWM_GetStatus(pwm->base, pwm->cnt_num) & CY_TCPWM_PWM_STATUS_COUNTER_RUNNING) {
+        Cy_TCPWM_TriggerCaptureOrSwap_Single(pwm->base, pwm->cnt_num);
+        /* A previous swap can land between the buffer writes and this
+         * trigger. In that case the old values are now in the buffers. */
+        Cy_TCPWM_PWM_SetPeriod1(pwm->base, pwm->cnt_num, arr - 1U);
+        Cy_TCPWM_PWM_SetCompare0BufVal(pwm->base, pwm->cnt_num, compare);
+    } else {
+        Cy_TCPWM_PWM_SetPeriod0(pwm->base, pwm->cnt_num, arr - 1U);
+        Cy_TCPWM_PWM_SetCompare0Val(pwm->base, pwm->cnt_num, compare);
+    }
 
     group->dc_cache[chan_id] = dc;
 }
@@ -454,7 +466,7 @@ static rt_size_t pwm_write_group(rt_uint16_t chan_sel, const rt_uint16_t* chan_v
     return size;
 }
 
-static rt_err_t main_pwm_config(actuator_dev_t dev, const struct actuator_configure* cfg)
+static rt_err_t output_config(actuator_dev_t dev, const struct actuator_configure* cfg)
 {
 #ifdef BSP_USING_DSHOT
     if (cfg->protocol == ACT_PROTOCOL_DSHOT) {
@@ -465,17 +477,10 @@ static rt_err_t main_pwm_config(actuator_dev_t dev, const struct actuator_config
         return ret;
     }
 #endif
-    DRV_DBG("main out configured: pwm frequency:%d\n", cfg->pwm_config.pwm_freq);
-    return pwm_config_group(dev, cfg, &main_pwm_group);
+    return pwm_config_group(dev, cfg, dev->parent.user_data);
 }
 
-static rt_err_t aux_pwm_config(actuator_dev_t dev, const struct actuator_configure* cfg)
-{
-    DRV_DBG("aux out configured: pwm frequency:%d\n", cfg->pwm_config.pwm_freq);
-    return pwm_config_group(dev, cfg, &aux_pwm_group);
-}
-
-static rt_err_t main_pwm_control(actuator_dev_t dev, int cmd, void* arg)
+static rt_err_t output_control(actuator_dev_t dev, int cmd, void* arg)
 {
 #ifdef BSP_USING_DSHOT
     if (cmd == ACT_CMD_SET_PROTOCOL) {
@@ -497,8 +502,6 @@ static rt_err_t main_pwm_control(actuator_dev_t dev, int cmd, void* arg)
         }
 
         dev->config.protocol = protocol;
-        dev->config.chan_num = protocol == ACT_PROTOCOL_DSHOT ? E83_DSHOT_CHANNELS : MAIN_PWM_CHAN;
-        dev->chan_mask = PWM_CH_MASK(dev->config.chan_num);
         return RT_EOK;
     }
 
@@ -513,73 +516,43 @@ static rt_err_t main_pwm_control(actuator_dev_t dev, int cmd, void* arg)
             return RT_EINVAL;
         }
     }
-#else
-    (void)dev;
 #endif
 
-    return pwm_control_group(cmd, &main_pwm_group, arg);
+    return pwm_control_group(cmd, dev->parent.user_data, arg);
 }
 
-static rt_err_t aux_pwm_control(actuator_dev_t dev, int cmd, void* arg)
-{
-    (void)dev;
-    (void)arg;
-
-    return pwm_control_group(cmd, &aux_pwm_group, arg);
-}
-
-static rt_size_t main_pwm_read(actuator_dev_t dev, rt_uint16_t chan_sel, rt_uint16_t* chan_val, rt_size_t size)
+static rt_size_t output_read(actuator_dev_t dev, rt_uint16_t chan_sel, rt_uint16_t* chan_val, rt_size_t size)
 {
 #ifdef BSP_USING_DSHOT
     if (dev->config.protocol == ACT_PROTOCOL_DSHOT) {
         return drv_dshot_read(chan_sel, chan_val, size);
     }
-#else
-    (void)dev;
 #endif
 
-    return pwm_read_group(chan_sel, chan_val, size, &main_pwm_group);
+    return pwm_read_group(chan_sel, chan_val, size, dev->parent.user_data);
 }
 
-static rt_size_t aux_pwm_read(actuator_dev_t dev, rt_uint16_t chan_sel, rt_uint16_t* chan_val, rt_size_t size)
-{
-    (void)dev;
-
-    return pwm_read_group(chan_sel, chan_val, size, &aux_pwm_group);
-}
-
-static rt_size_t main_pwm_write(actuator_dev_t dev, rt_uint16_t chan_sel, const rt_uint16_t* chan_val, rt_size_t size)
+static rt_size_t output_write(actuator_dev_t dev, rt_uint16_t chan_sel, const rt_uint16_t* chan_val, rt_size_t size)
 {
 #ifdef BSP_USING_DSHOT
     if (dev->config.protocol == ACT_PROTOCOL_DSHOT) {
+        /* Accept legacy full-width writes after the HAL masks this bank. */
+        if (chan_sel == dev->chan_mask && size == ACT_CHAN_NUM) {
+            rt_size_t count = dev->config.chan_num;
+            return drv_dshot_write(chan_sel, chan_val, count) == count ? size : 0;
+        }
         return drv_dshot_write(chan_sel, chan_val, size);
     }
-#else
-    (void)dev;
 #endif
 
-    return pwm_write_group(chan_sel, chan_val, size, &main_pwm_group);
+    return pwm_write_group(chan_sel, chan_val, size, dev->parent.user_data);
 }
 
-static rt_size_t aux_pwm_write(actuator_dev_t dev, rt_uint16_t chan_sel, const rt_uint16_t* chan_val, rt_size_t size)
-{
-    (void)dev;
-
-    return pwm_write_group(chan_sel, chan_val, size, &aux_pwm_group);
-}
-
-const static struct actuator_ops main_act_ops = {
-    .act_config = main_pwm_config,
-    .act_control = main_pwm_control,
-    .act_read = main_pwm_read,
-    .act_write = main_pwm_write,
-};
-
-const static struct actuator_ops aux_act_ops = {
-    .act_config = aux_pwm_config,
-    .act_control = aux_pwm_control,
-    .act_read = aux_pwm_read,
-    .act_write = aux_pwm_write,
+static const struct actuator_ops output_ops = {
+    .act_config = output_config,
+    .act_control = output_control,
+    .act_read = output_read,
+    .act_write = output_write,
 };
 
 static struct actuator_device main_act_dev = {
@@ -589,7 +562,7 @@ static struct actuator_device main_act_dev = {
                 .chan_num = MAIN_PWM_CHAN,
                 .pwm_config = { .pwm_freq = PWM_DEFAULT_FREQUENCY },
                 .dshot_config = { .speed = 300, .telem_req = RT_FALSE } },
-    .ops = &main_act_ops,
+    .ops = &output_ops,
 };
 
 static struct actuator_device aux_act_dev = {
@@ -598,8 +571,8 @@ static struct actuator_device aux_act_dev = {
     .config = { .protocol = ACT_PROTOCOL_PWM,
                 .chan_num = AUX_PWM_CHAN,
                 .pwm_config = { .pwm_freq = PWM_DEFAULT_FREQUENCY },
-                .dshot_config = { 0 } },
-    .ops = &aux_act_ops,
+                .dshot_config = { .speed = 300, .telem_req = RT_FALSE } },
+    .ops = &output_ops,
 };
 
 rt_err_t drv_pwm_init(void)
@@ -634,6 +607,10 @@ rt_err_t drv_pwm_init(void)
 
             pwm_cfg = *(pwm->pwm_config);
             pwm_cfg.clockPrescaler = PWM_CLOCK_PRESCALER;
+            pwm_cfg.enableCompareSwap = true;
+            pwm_cfg.enablePeriodSwap = true;
+            pwm_cfg.swapInput = CY_TCPWM_INPUT_0;
+            pwm_cfg.swapInputMode = CY_TCPWM_INPUT_RISINGEDGE;
 
             status = Cy_TCPWM_PWM_Init(pwm->base, pwm->cnt_num, &pwm_cfg);
             if (status != CY_TCPWM_SUCCESS) {
@@ -658,6 +635,7 @@ rt_err_t drv_pwm_init(void)
 #endif
 #if !PWM_USE_AUX_OUT
     (void)&aux_act_dev;
+    (void)&aux_pwm_group;
 #endif
 
 #if PWM_USE_MAIN_OUT
@@ -668,10 +646,10 @@ rt_err_t drv_pwm_init(void)
 #endif
 
 #if PWM_USE_MAIN_OUT
-    RT_TRY(hal_actuator_register(&main_act_dev, "aux_out", RT_DEVICE_FLAG_RDWR, NULL));
+    RT_TRY(hal_actuator_register(&main_act_dev, "aux_out", RT_DEVICE_FLAG_RDWR, &main_pwm_group));
 #endif
 #if PWM_USE_AUX_OUT
-    RT_TRY(hal_actuator_register(&aux_act_dev, "main_out", RT_DEVICE_FLAG_RDWR, NULL));
+    RT_TRY(hal_actuator_register(&aux_act_dev, "main_out", RT_DEVICE_FLAG_RDWR, &aux_pwm_group));
 #endif
 
     DRV_DBG("E83 PWM driver initialized (register main:%u aux:%u)\n", PWM_USE_MAIN_OUT, PWM_USE_AUX_OUT);

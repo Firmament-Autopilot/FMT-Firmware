@@ -99,6 +99,20 @@ char syscmd_getc(void)
     return ch;
 }
 
+bool syscmd_try_getc(char* ch)
+{
+    if (ch == NULL || shell == NULL || shell->device == NULL)
+        return false;
+
+    if (rt_device_read(shell->device, RT_WAITING_NO, ch, 1) != 1)
+        return false;
+
+    /* Finsh reads buffered data before waiting, so consuming a notification here
+     * does not hide unread characters when the foreground command returns. */
+    rt_sem_trytake(&shell->rx_sem);
+    return true;
+}
+
 bool syscmd_has_input(void)
 {
     return rt_sem_trytake(&shell->rx_sem) == RT_EOK;
